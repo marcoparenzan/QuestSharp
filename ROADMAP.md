@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **alpha** (`CyberQuest.Engine 0.1.0-alpha.2`). What exists works and is covered by tests; what follows is in
+Status: **preview** (`CyberQuest.Engine 0.1.0-net11-preview.1`). What exists works and is covered by tests; what follows is in
 order of priority, not of date.
 
 ## Done
@@ -21,8 +21,23 @@ order of priority, not of date.
   selectable in the Player and the Studio.
 - [x] **Localisation**: logic in English, texts in any language through `lang/<code>.bas` (gettext-style keys),
   built-in English and Italian packs, language selector in the Studio, missing-translation warnings; `ep01` in Italian.
+- [x] **.NET 11 only**: engine, retro renderer and tests moved from `net10.0`; build output outside the repository.
 
-## Next (0.2)
+## Next: playable rooms (0.2)
+
+A room becomes a game of its own kind; the first one is a fixed-screen platform room in the spirit of *Impossible
+Mission* (original art), with terminals where the player writes programs. The design discussion is in
+[docs/conversazione.md](docs/conversazione.md) (Italian; "Q#" there means QBSharp).
+
+- [ ] **Platform room prototype**: movement and jumping, one patrolling robot, one piece of furniture to search. It
+  decides where the game loop runs (open point D6).
+- [ ] **Terminal**: a QBSharp program written by the player stops the robot and opens the exit.
+- [ ] **Two connected rooms** in a folder-per-room format (YAML for data, QBSharp for behaviour, open point D7).
+- [ ] **Platform designer** in the Studio.
+- [ ] Later: signal analysis with ScienceSharp, programs that keep running in a room, Studio operations for Ralf, MIDI
+  music, mini-games nested in devices.
+
+## Engine improvements
 
 - [ ] **Save and load** of the game (`GameState` is already plain data: it needs serialisation, slots, and the room
   flags on restart).

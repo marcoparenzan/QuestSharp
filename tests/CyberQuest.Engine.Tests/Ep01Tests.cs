@@ -8,12 +8,7 @@ namespace CyberQuest.Engine.Tests;
 /// <summary>Plays the real first episode (stories/ep01-ghost-in-the-grid) end to end.</summary>
 public class Ep01Tests
 {
-    internal static DirectoryStorySource Ep01()
-    {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !Directory.Exists(Path.Combine(dir, "stories"))) dir = Path.GetDirectoryName(dir);
-        return new DirectoryStorySource(Path.Combine(dir ?? throw new DirectoryNotFoundException("stories/ not found"), "stories", "ep01-ghost-in-the-grid"));
-    }
+    internal static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ep01-ghost-in-the-grid"));
 
     private static async Task<(GameSession S, List<string> Log)> Start(string language = "en")
     {

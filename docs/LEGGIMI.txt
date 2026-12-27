@@ -1,0 +1,6 @@
+Cyberquest — esportazione della conversazione
+
+conversazione.md: trascrizione con formattazione Markdown, tabelle ed esempi di codice.
+conversazione.txt: stessa trascrizione in un file di testo UTF-8.
+
+Sono inclusi i tre scambi progettuali, la richiesta di esportazione e gli aggiornamenti pubblici dell’assistente. Sono esclusi messaggi tecnici di sistema e dati di contesto estranei alla conversazione. Gli esempi sono quelli discussi nella chat; non sono file di un gioco implementato.

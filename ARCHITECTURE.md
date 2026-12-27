@@ -15,7 +15,7 @@ nothing about the web, and the UI knows nothing about any particular story.
    presentation               │ CyberQuest.UI │  GameView, ScenePreview, JS renderer, Tailwind,
                               └───────┬───────┘  StoryCatalog, GameSessionFactory, asset endpoint
                               ┌───────▼────────┐
-   engine (NuGet)             │ CyberQuest     │  Story · Scripting · Play · Parsing        (net10)
+   engine (NuGet)             │ CyberQuest     │  Story · Scripting · Play · Parsing        (net11)
                               │ .Engine        │
                               └───┬────────┬───┘
                       ┌───────────▼──┐  ┌──▼───────────────────┐
@@ -23,7 +23,8 @@ nothing about the web, and the UI knows nothing about any particular story.
                       └──────────────┘  └──────────────────────┘   RalfAI.Providers is used by the UI
 ```
 
-- **Engine** is `net10.0` because `QBSharp.Core` is `net10.0`; the apps (`net11.0`) consume it without problems.
+- Every project targets `net11.0`. On a machine that has `D:\Dev\BuildArtifacts`, the build output goes to
+  `D:\Dev\BuildArtifacts\CyberQuest` (see `Directory.Build.props`); the tests receive the repository root from the build.
 - **UI** is the only place that knows `RalfAI.Providers` (to build the Foundry client): the engine depends only on the
   `IDecisionClient` abstraction, so whoever uses the package chooses their own provider.
 - Player and Studio have little code of their own: everything both need lives in the UI.
@@ -239,8 +240,8 @@ Play room / Play game ─► GameSession.StartAsync(overlay, GameStartOptions{Ro
 
 ## NuGet package
 
-`CyberQuest.Engine` (`0.1.0-alpha.2`) is packed with `ops/pack.ps1` into the local feed. It depends on `QBSharp.Core`
-(alpha, which is why the version is a prerelease) and `RalfAI.Abstractions`. A consumer (verified with a console app
+`CyberQuest.Engine` (`0.1.0-net11-preview.1`) is packed with `ops/pack.ps1` into the local feed. It depends on `QBSharp.Core`
+(a preview, which is why the version is a prerelease) and `RalfAI.Abstractions`. A consumer (verified with a console app
 outside the repository) needs only the feed and a `PackageReference`; the example is in the package README.
 
 ## Security and known limits

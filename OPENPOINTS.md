@@ -7,10 +7,12 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | # | Question | Today | Proposal |
 |---|---|---|---|
 | D1 | **Where the Decision client lives** | In RalfAI (`IDecisionClient` in Abstractions, `FoundryDecisionClient` and `DecisionClientFactory` in Providers), committed there; packages on the public feed. | Possibly also expose a `Decide(...)` function to QBSharp scripts (not done). |
-| D2 | **How QBSharp arrives** | `QBSharp.Core 0.7.0-alpha.4` packed by hand from the Screen9 repo into the local feed (without touching Screen9). | Have the Screen9 repo publish the package with its own `ops`, so the version has a single origin. |
-| D3 | **Engine version** | `0.1.0-alpha.1`, a prerelease because it depends on a prerelease. | Move to `0.1.0` when QBSharp is stable. |
+| D2 | **How QBSharp arrives** | `QBSharp.Core 0.7.0-net11-preview.3` from the public feed. | Have the Screen9 repo publish the package with its own `ops`, so the version has a single origin. |
+| D3 | **Engine version** | `0.1.0-net11-preview.1`, a prerelease because it depends on prereleases. | Move to `0.1.0` when QBSharp is stable. |
 | D4 | **Localisation model** | Logic is English; texts are keyed by their English source text (gettext style) in `lang/<code>.bas`. Changing the English wording of a text breaks its translations (they show as missing). | Keep English texts stable, or move to explicit keys (`Say("rattler.pitch")`) if stories grow large; the Studio's translation panel (roadmap) would make either safe. |
-| D5 | **Target framework** | Engine `net10.0` (forced by QBSharp), apps `net11.0` (RC). | When .NET 11 is stable, consider moving the engine too (needs QBSharp for net11). |
+| D6 | **Where the platform game loop runs** | No real-time rooms yet; Player and Studio are Blazor Server, so a round trip per frame would lag over a network. | Simulate in the browser, preferably Blazor WebAssembly (C#, testable), after checking that QBSharp runs there; otherwise JavaScript. |
+| D7 | **Room format** | A story is a folder of `.bas` files. | One folder per room: YAML for data the designer rewrites, QBSharp for behaviour. |
+| D8 | **Programs written by the player** | Only the story author's code runs, and QBSharp is not a sandbox (L1). | Acceptable for local play; restrict the script surface and resources before publishing a Player. |
 
 ## Known limits
 
@@ -42,9 +44,6 @@ Known things, limits and questions still unanswered. Each one says what happens 
 
 ## Cleanup to do
 
-- `src/CyberQuest/` contains only the `.vs` folder (Visual Studio's, locked while the project was open):
-  **delete the `src/CyberQuest` folder after closing Visual Studio.** The old project was moved to
-  `src/CyberQuest.Player`.
 - The old secrets (`Foundry:ConnectionString`) were removed from user-secrets; the new setup uses
   `CyberQuest:RalfConfigFile`. The API key had appeared in a chat: if you want, **regenerate it** in the Foundry portal.
 - **Lost: Ralf's character reference sheets.** Ralf generated eight sheets (`src/CyberQuest/wwwroot/img/reference/*.png`)

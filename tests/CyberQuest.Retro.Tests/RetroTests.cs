@@ -6,12 +6,7 @@ namespace CyberQuest.Retro.Tests;
 
 public class RetroTests
 {
-    private static DirectoryStorySource Ep01()
-    {
-        var dir = AppContext.BaseDirectory;
-        while (dir is not null && !Directory.Exists(Path.Combine(dir, "stories"))) dir = Path.GetDirectoryName(dir);
-        return new DirectoryStorySource(Path.Combine(dir ?? throw new DirectoryNotFoundException("stories/ not found"), "stories", "ep01-ghost-in-the-grid"));
-    }
+    private static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ep01-ghost-in-the-grid"));
 
     private static async Task<GameSession> At(string room) =>
         await GameSession.StartAsync(Ep01(), null, new GameStartOptions { Room = room, ShowIntro = false });

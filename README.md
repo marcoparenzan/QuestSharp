@@ -117,6 +117,6 @@ the prompts in [docs/scene-prompts.md](docs/scene-prompts.md).
 
 | What | Where | Note |
 |---|---|---|
-| **QBSharp.Core** `0.7.0-alpha.4.1`, **Screen9** `1.0.0.1` | `Screen9` repo, public feed | The story interpreter. |
-| **RalfAI.Abstractions** `1.0.1.1`, **RalfAI.Providers** `1.0.5.1` | `RalfAI` repo, public feed | Provide `IDecisionClient` for Microsoft-Decision-1. |
+| **QBSharp.Core** `0.7.0-net11-preview.3`, **Screen9** `1.0.0.1` | `Screen9` repo, public feed | The story interpreter. |
+| **RalfAI.Abstractions** `1.0.2-net11-preview.1.1`, **RalfAI.Providers** `1.0.6-net11-preview.1.1` | `RalfAI` repo, public feed | Provide `IDecisionClient` for Microsoft-Decision-1. |
 | Monaco `0.52.2` | jsDelivr CDN | Studio only, needs the network. |
