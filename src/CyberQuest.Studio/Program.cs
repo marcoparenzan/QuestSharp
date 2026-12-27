@@ -1,3 +1,4 @@
+using CyberQuest.Platform;
 using CyberQuest.Studio.Components;
 using CyberQuest.Studio.Services;
 using CyberQuest.UI.Services;
@@ -6,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCyberQuest(builder.Configuration, builder.Environment.ContentRootPath);
+// platform games (folder games/), edited by the Platform rooms page
+builder.Services.AddSingleton(new GameCatalog(builder.Configuration["CyberQuest:GamesRoot"] ?? GameCatalog.FindRoot(builder.Environment.ContentRootPath)));
 builder.Services.AddScoped<StudioSession>();   // one editing session per browser tab
 
 var app = builder.Build();

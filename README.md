@@ -12,6 +12,17 @@ An **engine for illustrated text adventures** in the Sierra style (Space Quest, 
 Read the [architecture](ARCHITECTURE.md), the [usage guide](USAGE.md), the [roadmap](ROADMAP.md) and the
 [open points](OPENPOINTS.md).
 
+## Two kinds of game
+
+| | Stories (`stories/`) | Platform rooms (`games/`) |
+|---|---|---|
+| A room is | an illustrated scene played with typed commands | a fixed screen to move and jump in, with robots, furniture and terminals |
+| Written in | QBSharp | YAML for the layout, QBSharp for behaviour |
+| The player programs | no | yes: QBSharp on the terminals |
+| Runs | on the server | in the browser (WebAssembly), at `/platform` |
+
+The two are separate for now. See [USAGE.md](USAGE.md#platform-rooms).
+
 ## The parts
 
 | Part | Project | What it does |
@@ -19,10 +30,13 @@ Read the [architecture](ARCHITECTURE.md), the [usage guide](USAGE.md), the [road
 | **Engine** | `src/CyberQuest.Engine` | Library (NuGet `CyberQuest.Engine`): loads a QBSharp story, plays the commands, computes the scenes, holds the parsers. No dependency on web or UI. |
 | **Retro** | `src/CyberQuest.Retro` | The retro looks: draws a scene on a [Screen9](https://github.com/marcoparenzan/Screen9) card as **VGA 256 colours** (mode 13) or **EGA 16 colours** (mode 7), with palette cycling for the rain. |
 | **UI** | `src/CyberQuest.UI` | Shared Razor class library: the `GameView` component (full-screen scene + chat), `ScenePreview`, a data-driven JavaScript renderer, Tailwind CSS, services and asset endpoints. |
+| **Platform** | `src/CyberQuest.Platform` | Platform rooms: model (YAML and fluent API), simulation, commands, QBSharp terminals, designer operations. |
+| **Platform.Web** | `src/CyberQuest.Platform.Web` | The canvas view of a platform room, used in the browser and by the Studio. |
+| **Player.Client** | `src/CyberQuest.Player.Client` | The WebAssembly part of the Player: the `/platform` page. |
 | **Player** | `src/CyberQuest.Player` | The runtime: a Blazor Server app that plays a story. |
 | **Studio** | `src/CyberQuest.Studio` | The editor: scene browser, Monaco for QBSharp code with live diagnostics, scene preview, *Play room* and *Play game*. |
 | **Stories** | `stories/` | One folder per story. The first episode is `ep01-ghost-in-the-grid`. |
-| **Tests** | `tests/CyberQuest.Engine.Tests` | 63 tests: the real story played to victory in English and in Italian, parsers, translations, diagnostics, scenes, and the retro renderers. |
+| **Tests** | `tests/` | 84 tests: the story and the platform game played to the end, parsers, translations, diagnostics, scenes, retro renderers, designer operations. |
 
 ```text
 CyberQuest.slnx
@@ -92,8 +106,8 @@ You need .NET 11 (Player and Studio). `QBSharp.Core`, `RalfAI.*` and `Screen9` a
 `https://nuget.marcoparenzan.com/v3/index.json` (already set in [nuget.config](nuget.config)).
 
 ```powershell
-dotnet test                                          # 63 tests
-dotnet run --project src/CyberQuest.Player           # http://localhost:5100: plays ep01
+dotnet test                                          # 84 tests
+dotnet run --project src/CyberQuest.Player           # http://localhost:5100: plays ep01; /platform plays games/station
 dotnet run --project src/CyberQuest.Studio           # http://localhost:5200: edits the stories
 ```
 

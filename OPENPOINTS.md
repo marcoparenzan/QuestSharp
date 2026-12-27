@@ -10,9 +10,8 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | D2 | **How QBSharp arrives** | `QBSharp.Core 0.7.0-net11-preview.3` from the public feed. | Have the Screen9 repo publish the package with its own `ops`, so the version has a single origin. |
 | D3 | **Engine version** | `0.1.0-net11-preview.1`, a prerelease because it depends on prereleases. | Move to `0.1.0` when QBSharp is stable. |
 | D4 | **Localisation model** | Logic is English; texts are keyed by their English source text (gettext style) in `lang/<code>.bas`. Changing the English wording of a text breaks its translations (they show as missing). | Keep English texts stable, or move to explicit keys (`Say("rattler.pitch")`) if stories grow large; the Studio's translation panel (roadmap) would make either safe. |
-| D6 | **Where the platform game loop runs** | No real-time rooms yet; Player and Studio are Blazor Server, so a round trip per frame would lag over a network. | Simulate in the browser, preferably Blazor WebAssembly (C#, testable), after checking that QBSharp runs there; otherwise JavaScript. |
-| D7 | **Room format** | A story is a folder of `.bas` files. | One folder per room: YAML for data the designer rewrites, QBSharp for behaviour. |
-| D8 | **Programs written by the player** | Only the story author's code runs, and QBSharp is not a sandbox (L1). | Acceptable for local play; restrict the script surface and resources before publishing a Player. |
+| D6 | **One adventure or two** | Stories and platform games are separate runtimes with separate folders and texts. | Let a platform room be a room type of a story, once the platform model has settled. |
+| D7 | **Programs written by the player** | They run in the player's browser with a step limit; QBSharp is not a sandbox (L1), and in the Studio's Play they run on the server. | Fine for local use; restrict reflection in QBSharp before hosting the Studio for others. |
 
 ## Known limits
 
@@ -41,6 +40,18 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | L19 | **Not every effect exists in the retro looks** | `rain` is palette cycling on VGA and absent on EGA; `pulse` is a static tint; sprite `Bob` and the scanline/vignette overlay do not apply. | Roadmap: retro polish. |
 | L20 | **Screen9 is packaged from the Screen9 repository, unmodified** | `Screen9 1.0.0` was packed into the local feed like QBSharp; the repository has no published package. The retro frames use only its public API (`PCCanvas`, `PngFrame`). | Publish it from Screen9's own pipeline. |
 | L21 | **Art quantises unevenly** | Fine detail (lit windows, reflections) disappears at 320×200 and EGA flattens dark scenes; characters in dark rooms can nearly vanish. | Author or retouch sprites for the retro looks; check both looks in the Studio. |
+
+## Platform rooms: known limits
+
+| # | Limit | Note |
+|---|---|---|
+| P1 | Typed commands use a small rule-based parser (English and Italian), not Decision-1. | Needs a server endpoint: the key must not reach the browser. |
+| P2 | No save and load: reloading the page restarts the game. | |
+| P3 | Art is drawn by `platform.js`; images, sound and video of the design conversation are not supported. | |
+| P4 | The designer does not edit translations, delete rooms or create games, and its canvas is a fixed 960 pixels. | |
+| P5 | Rewriting a YAML file from the designer loses its comments (untouched files keep them). | |
+| P6 | The client is not trimmed, so the first load downloads more than needed. `dotnet publish` has not been tried. | |
+| P7 | No touch controls for movement. | Tap walks on the same surface only. |
 
 ## Cleanup to do
 

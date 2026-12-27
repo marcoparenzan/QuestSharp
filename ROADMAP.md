@@ -23,17 +23,18 @@ order of priority, not of date.
   built-in English and Italian packs, language selector in the Studio, missing-translation warnings; `ep01` in Italian.
 - [x] **.NET 11 only**: engine, retro renderer and tests moved from `net10.0`; build output outside the repository.
 
-## Next: playable rooms (0.2)
+## Playable rooms (0.2)
 
 A room becomes a game of its own kind; the first one is a fixed-screen platform room in the spirit of *Impossible
 Mission* (original art), with terminals where the player writes programs. The design discussion is in
 [docs/conversazione.md](docs/conversazione.md) (Italian; "Q#" there means QBSharp).
 
-- [ ] **Platform room prototype**: movement and jumping, one patrolling robot, one piece of furniture to search. It
-  decides where the game loop runs (open point D6).
-- [ ] **Terminal**: a QBSharp program written by the player stops the robot and opens the exit.
-- [ ] **Two connected rooms** in a folder-per-room format (YAML for data, QBSharp for behaviour, open point D7).
-- [ ] **Platform designer** in the Studio.
+- [x] **Platform room**: movement and jumping, patrolling robots, furniture to search, running in the browser.
+- [x] **Terminal**: a QBSharp program written by the player stops robots and opens doors.
+- [x] **Two connected rooms** in a folder-per-room format (`games/station`), with a fluent C# builder for the same model.
+- [x] **Platform designer** in the Studio.
+- [ ] Join the two runtimes: one adventure that has both illustrated-text rooms and platform rooms.
+- [ ] Save and load, sprites and backgrounds from files, sound, elevators.
 - [ ] Later: signal analysis with ScienceSharp, programs that keep running in a room, Studio operations for Ralf, MIDI
   music, mini-games nested in devices.
 

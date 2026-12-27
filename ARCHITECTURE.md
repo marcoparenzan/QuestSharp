@@ -244,6 +244,28 @@ Play room / Play game ─► GameSession.StartAsync(overlay, GameStartOptions{Ro
 (a preview, which is why the version is a prerelease) and `RalfAI.Abstractions`. A consumer (verified with a console app
 outside the repository) needs only the feed and a `PackageReference`; the example is in the package README.
 
+## Platform rooms
+
+A second runtime, independent of the story engine (it does not reference it).
+
+```text
+games/<name>/  ──►  GameFiles (text files)  ──►  GameDefinition  ──►  PlatformGame ──► Frame ──► platform.js (canvas)
+                                                      ▲                  ▲   │
+                              PlatformRoomBuilder, ───┘      keys, clicks,   └──► QBSharp: room hooks, terminal programs
+                              RoomEditor (designer)          typed commands        (object Room)
+```
+
+- **The game loop runs where the component runs.** In the Player it is WebAssembly: the server only returns the text
+  files (`GET /games`, `GET /games/{name}/files`). The Studio's Play tab runs the same component on the server.
+- `platform.js` owns the animation loop: it asks .NET for one frame (`Step`), draws it, then asks for the next. The
+  art is drawn in code.
+- `PlatformGame` is pure simulation with fixed sub-steps, so tests play the real game without a browser. Scripts are
+  queued and run by `FlushAsync`, never inside a tick.
+- Keys, clicks and typed commands all end in `Command(verb, target)`, which enforces distance.
+- The client is not trimmed (`PublishTrimmed=false`): QBSharp and YamlDotNet find members by reflection.
+- A player's program runs in the player's own browser, with a step limit. In the Studio it runs on the server, which
+  is acceptable for an author's own machine only.
+
 ## Security and known limits
 
 - QBSharp **is not a sandbox**: a story can do everything its surface and reflection allow. Stories must be treated as

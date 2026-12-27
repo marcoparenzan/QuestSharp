@@ -68,12 +68,22 @@ public sealed partial class GameDefinition
         }
     }
 
-    /// <summary>Writes game.yaml and the room files from the model back into <see cref="Files"/> (YAML comments are lost).</summary>
+    /// <summary>
+    /// Writes game.yaml and the room files from the model back into <see cref="Files"/>. A file whose content did not
+    /// change keeps its text, comments included; a rewritten file loses its comments.
+    /// </summary>
     public GameFiles Store()
     {
-        Files[MainFile] = Yaml.Write(Info);
-        foreach (var room in Rooms.Values) Files[RoomFile(room.Id)] = Yaml.Write(room);
+        Put(MainFile, Info);
+        foreach (var room in Rooms.Values) Put(RoomFile(room.Id), room);
         return Files;
+    }
+
+    private void Put<T>(string file, T value) where T : class, new()
+    {
+        var text = Yaml.Write(value);
+        if (Files[file] is { } old && Parse<T>(file, old, []) is { } parsed && Yaml.Write(parsed) == text) return;
+        Files[file] = text;
     }
 
     /// <summary>Checks the references between files.</summary>

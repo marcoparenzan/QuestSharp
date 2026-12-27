@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using YamlDotNet.Serialization;
 
 namespace CyberQuest.Platform;
 
@@ -20,7 +21,7 @@ public sealed class RoomDefinition
     public const int Width = 960, Height = 600;
 
     /// <summary>The folder name; not stored in the file.</summary>
-    [YamlDotNet.Serialization.YamlIgnore]
+    [YamlIgnore]
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Description { get; set; } = "";
@@ -57,12 +58,13 @@ public sealed class Platform
 
 public abstract class Element
 {
-    public string Id { get; set; } = "";
+    // these come first in the file, whatever the kind of element
+    [YamlMember(Order = -5)] public string Id { get; set; } = "";
     /// <summary>What the player reads and types.</summary>
-    public string Name { get; set; } = "";
-    public string Description { get; set; } = "";
-    public double X { get; set; }
-    public double Y { get; set; }
+    [YamlMember(Order = -4)] public string Name { get; set; } = "";
+    [YamlMember(Order = -3)] public double X { get; set; }
+    [YamlMember(Order = -2)] public double Y { get; set; }
+    [YamlMember(Order = -1)] public string Description { get; set; } = "";
 }
 
 /// <summary>Patrols between <see cref="From"/> and <see cref="To"/>; touching it sends the player back to the spawn point.</summary>

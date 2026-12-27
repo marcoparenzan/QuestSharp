@@ -118,6 +118,14 @@ internal static class Scripts
     private static string Describe(ScriptDiagnostic d) => $"line {d.Span.Start.Line}: {d.Message}";
 }
 
+/// <summary>Syntax check of room scripts and terminal programs, for editors.</summary>
+public static class ScriptCheck
+{
+    public static IReadOnlyList<string> Errors(string program) => new ScriptParser().ParseScript(new ScriptSource(program, "script")).Diagnostics
+        .Where(d => d.Severity == DiagnosticSeverity.Error)
+        .Select(d => $"line {d.Span.Start.Line}: {d.Message}").ToList();
+}
+
 /// <summary>Room programs cannot import anything.</summary>
 internal sealed class NoModules : QBSharp.Core.Modules.IModuleResolver
 {

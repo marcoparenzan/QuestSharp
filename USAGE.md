@@ -309,3 +309,62 @@ The prompts for the backgrounds and sprites (style, palette, composition, coordi
 | Empty editor in the Studio | Monaco did not load from the CDN (offline): the network is needed. |
 | Missing Tailwind styles after adding classes | `cd src/CyberQuest.UI; npm install; npm run build:css` (or a normal build with `node_modules` present). |
 | The build does not copy the exe ("in use") | A Player/Studio instance is running: close it. |
+
+## Platform rooms
+
+Run the Player and open `http://localhost:5100/platform` (first game found) or `/platform/station?lang=it`.
+
+| Input | Effect |
+|---|---|
+| ← → (or A, D) | walk |
+| Space, ↑ (or W) | jump; platforms can be jumped through from below |
+| E | use what is within reach: search furniture, use a device, go through a door |
+| Click | walk along the same surface, or act on a thing; a verb button chooses the action first |
+| Typed commands | `examine`, `search`, `use`, `open`, `walk` + a name or id; `inventory`, `help` (in Italian: `esamina`, `cerca`, `usa`, `apri`...) |
+
+Examining works from anywhere. Anything else needs the player to be there: on the same surface they walk to it,
+otherwise "You are too far".
+
+### Programming a terminal
+
+A terminal opens a console. Write QBSharp and press Ctrl+Enter (Esc closes). The only object is `Room`, and it reaches
+only the robots and doors the terminal controls:
+
+```vb
+Room.Robot("sentry1").Stop()          ' also Start(), X, Direction, Running
+Dim total = 0
+Dim i = 0                             ' declare the loop variable
+For i = 1 To 10
+    total = total + i * i
+Next
+Room.Door("vault").Unlock(total)      ' also Open(), Close(), IsOpen
+Room.Say("Done: " & total)            ' Room.Has("item") tests the inventory
+```
+
+A program has a limit of 200,000 steps, so an endless loop ends with an error.
+
+### The game folder
+
+```text
+games/station/
+  game.yaml              title, intro, start (room id)
+  lang/it.yaml           "English text": "translation"
+  rooms/lab/room.yaml    name, description, spawn, platforms, robots, furniture, devices, doors
+  rooms/lab/room.bas     optional: Function OnEnter(room), Function OnUse(room, id)
+```
+
+The screen is 960 x 600; `x`, `y` are where a thing stands (bottom centre). A jump reaches about 100 pixels, so put
+platforms about 90 apart. A door leads to a room id or to `exit` (the game is won); `code` makes it need `Unlock(code)`.
+A device of kind `terminal` opens the console (`controls`, `pausesWorld`, `program`, `requires`); any other kind calls
+`OnUse`. The same model can be built in C# with `PlatformRoomBuilder`.
+
+### Designing rooms in the Studio
+
+Run the Studio and follow **Platform rooms** (`http://localhost:5200/platform`):
+
+1. Choose the game and the room, or type an id and **Add room** (it gets a floor and a door back).
+2. **Design**: add platforms, robots, furniture, terminals, gadgets and doors; drag them; edit them in the right panel.
+   Things snap to a 10-pixel grid and stand on the platform below; a platform carries what is on it.
+3. **Yaml** and **Script** edit the same room as text.
+4. **Play** starts in the selected room with every item of the game, using what is on screen, saved or not.
+5. **Save** writes only the files that changed. A rewritten YAML file loses its comments.

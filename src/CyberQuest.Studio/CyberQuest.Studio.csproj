@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CyberQuest.UI\CyberQuest.UI.csproj" />
+    <ProjectReference Include="..\CyberQuest.Platform.Web\CyberQuest.Platform.Web.csproj" />
   </ItemGroup>
 
 </Project>
