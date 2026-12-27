@@ -1,0 +1,37 @@
+name: Laboratory
+description: A cleaning robot sweeps the floor. It does not care who is standing on it.
+spawn: { x: 90, y: 560 }
+platforms:
+- { x: 0, y: 560, width: 960 }
+- { x: 80, y: 470, width: 240 }
+- { x: 380, y: 380, width: 240 }
+- { x: 660, y: 290, width: 220 }
+robots:
+- { id: unit7, name: robot, x: 600, y: 560, from: 350, to: 800, speed: 100, description: A squat cleaning robot with a dented shell. }
+furniture:
+- id: desk
+  name: desk
+  kind: desk
+  x: 150
+  y: 470
+  description: A desk buried under printouts.
+  found: "A sticky note: doors obey programs too, try Room.Door(\"east\").Open()"
+- id: cabinet
+  name: cabinet
+  x: 800
+  y: 290
+  description: A grey filing cabinet.
+  found: "A maintenance card: the cleaning robot is unit7. Stop it with Room.Robot(\"unit7\").Stop()"
+  gives: maintenance card
+devices:
+- id: console
+  name: terminal
+  x: 500
+  y: 380
+  description: A green-screen maintenance terminal.
+  requires: maintenance card
+  controls: [unit7, east]
+  program: |
+    ' Maintenance console. The object Room is what this terminal can reach.
+doors:
+- { id: east, name: door, x: 920, y: 560, to: server, description: A heavy sliding door. It has no handle. }

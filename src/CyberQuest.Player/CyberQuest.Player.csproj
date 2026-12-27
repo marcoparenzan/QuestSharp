@@ -9,6 +9,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CyberQuest.UI\CyberQuest.UI.csproj" />
+    <ProjectReference Include="..\CyberQuest.Player.Client\CyberQuest.Player.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
   </ItemGroup>
 
 </Project>

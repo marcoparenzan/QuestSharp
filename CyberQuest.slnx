@@ -10,13 +10,17 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CyberQuest.Engine/CyberQuest.Engine.csproj" />
+    <Project Path="src/CyberQuest.Platform/CyberQuest.Platform.csproj" />
     <Project Path="src/CyberQuest.Retro/CyberQuest.Retro.csproj" />
     <Project Path="src/CyberQuest.UI/CyberQuest.UI.csproj" />
+    <Project Path="src/CyberQuest.Platform.Web/CyberQuest.Platform.Web.csproj" />
+    <Project Path="src/CyberQuest.Player.Client/CyberQuest.Player.Client.csproj" />
     <Project Path="src/CyberQuest.Player/CyberQuest.Player.csproj" />
     <Project Path="src/CyberQuest.Studio/CyberQuest.Studio.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CyberQuest.Engine.Tests/CyberQuest.Engine.Tests.csproj" />
+    <Project Path="tests/CyberQuest.Platform.Tests/CyberQuest.Platform.Tests.csproj" />
     <Project Path="tests/CyberQuest.Retro.Tests/CyberQuest.Retro.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,9 +1,12 @@
+using CyberQuest.Platform;
 using CyberQuest.Player.Components;
 using CyberQuest.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddRazorComponents().AddInteractiveServerComponents().AddInteractiveWebAssemblyComponents();
+// platform games (folder games/): the server only hands out their text files, the game runs in the browser
+var games = new GameCatalog(builder.Configuration["CyberQuest:GamesRoot"] ?? GameCatalog.FindRoot(builder.Environment.ContentRootPath));
 // catalog of stories, parser (Microsoft-Decision-1 through RalfAI, local rules as fallback), session factory
 builder.Services.AddCyberQuest(builder.Configuration, builder.Environment.ContentRootPath);
 
@@ -17,6 +20,12 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapStoryAssets();   // GET /stories/{story}/assets/{path}: the images of the story
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapGet("/games", () => games.Names());
+app.MapGet("/games/{name}/files", (string name) =>
+    games.Folder(name) is { } folder ? Results.Ok(GameFiles.FromDirectory(folder).All) : Results.NotFound());
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(CyberQuest.Player.Client._Imports).Assembly);
 
 app.Run();

@@ -1,0 +1,35 @@
+The research station still runs, but nobody remembers how. Somewhere past the vault there is a way out. Search the furniture, find the terminals, program your way through.: La stazione di ricerca funziona ancora, ma nessuno ricorda come. Oltre il caveau c'è un'uscita. Fruga nei mobili, trova i terminali, programma la tua via di fuga.
+Laboratory: Laboratorio
+A cleaning robot sweeps the floor. It does not care who is standing on it.: Un robot delle pulizie spazza il pavimento. Non gli importa chi ci sta sopra.
+robot: robot
+A squat cleaning robot with a dented shell.: Un robot delle pulizie tozzo, con la scocca ammaccata.
+desk: scrivania
+A desk buried under printouts.: Una scrivania sepolta sotto le stampe.
+'A sticky note: doors obey programs too, try Room.Door("east").Open()': 'Un biglietto: anche le porte obbediscono ai programmi, prova Room.Door("east").Open()'
+cabinet: armadio
+A grey filing cabinet.: Uno schedario grigio.
+'A maintenance card: the cleaning robot is unit7. Stop it with Room.Robot("unit7").Stop()': 'Una scheda di manutenzione: il robot delle pulizie è unit7. Si ferma con Room.Robot("unit7").Stop()'
+maintenance card: scheda di manutenzione
+terminal: terminale
+A green-screen maintenance terminal.: Un terminale di manutenzione a fosfori verdi.
+door: porta
+A heavy sliding door. It has no handle.: Una pesante porta scorrevole. Non ha maniglia.
+Server room: Sala server
+Racks hum in the dark. Two sentries patrol, and a microwave blinks 00:00.: I rack ronzano al buio. Due sentinelle pattugliano e un microonde lampeggia 00:00.
+The door slides shut behind you with a sigh.: La porta si richiude alle tue spalle con un sospiro.
+sentry: sentinella
+A tall sentry. It does not slow down.: Una sentinella alta. Non rallenta.
+guard: guardiano
+A guard drone pacing its little balcony.: Un drone di guardia che misura il suo balconcino.
+shelf: scaffale
+A shelf of binders.: Uno scaffale di raccoglitori.
+'A binder: the vault code is the sum of the squares of the numbers from 1 to 10.': 'Un raccoglitore: il codice del caveau è la somma dei quadrati dei numeri da 1 a 10.'
+microwave: microonde
+A decidedly over-connected model.: Un modello decisamente troppo connesso.
+The station's mainframe.: Il mainframe della stazione.
+corridor: corridoio
+The way back to the laboratory.: La via per tornare al laboratorio.
+vault: caveau
+The vault door has a numeric lock.: La porta del caveau ha una serratura numerica.
+Somewhere a fan changes pitch. The station knows you are here.: Da qualche parte una ventola cambia tono. La stazione sa che sei qui.
+"You hack the microwave. Its log says: 'vault lock serviced, binder left on the top shelf'.": "Hackeri il microonde. Il suo registro dice: 'serratura del caveau revisionata, raccoglitore lasciato sullo scaffale in alto'."

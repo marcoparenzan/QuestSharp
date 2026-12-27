@@ -5,6 +5,8 @@
 @source "../wwwroot/js";
 @source "../../CyberQuest.Studio/Components";
 @source "../../CyberQuest.Player/Components";
+@source "../../CyberQuest.Player.Client/Pages";
+@source "../../CyberQuest.Platform.Web/PlatformView.razor";
 
 @theme {
   --color-neon-cyan: #00f0ff;

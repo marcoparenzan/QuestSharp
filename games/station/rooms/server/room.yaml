@@ -1,0 +1,39 @@
+name: Server room
+description: Racks hum in the dark. Two sentries patrol, and a microwave blinks 00:00.
+firstEnter: The door slides shut behind you with a sigh.
+spawn: { x: 90, y: 560 }
+platforms:
+- { x: 0, y: 560, width: 960 }
+- { x: 80, y: 470, width: 240 }
+- { x: 360, y: 380, width: 260 }
+- { x: 660, y: 290, width: 240 }
+- { x: 700, y: 470, width: 220 }
+robots:
+- { id: sentry1, name: sentry, x: 500, y: 560, from: 300, to: 700, speed: 130, description: A tall sentry. It does not slow down. }
+- { id: sentry2, name: guard, x: 800, y: 470, from: 720, to: 900, speed: 70, description: A guard drone pacing its little balcony. }
+furniture:
+- id: shelf
+  name: shelf
+  kind: shelf
+  x: 840
+  y: 290
+  description: A shelf of binders.
+  found: "A binder: the vault code is the sum of the squares of the numbers from 1 to 10."
+devices:
+- id: microwave
+  name: microwave
+  kind: microwave
+  x: 200
+  y: 470
+  description: A decidedly over-connected model.
+- id: mainframe
+  name: terminal
+  x: 480
+  y: 380
+  description: The station's mainframe.
+  controls: [sentry1, sentry2, vault]
+  program: |
+    ' Mainframe. Reachable: Room.Robot("sentry1"), Room.Robot("sentry2"), Room.Door("vault")
+doors:
+- { id: west, name: corridor, x: 36, y: 560, to: lab, open: true, arrive: { x: 870, y: 560 }, description: The way back to the laboratory. }
+- { id: vault, name: vault, x: 920, y: 560, to: exit, code: 385, description: The vault door has a numeric lock. }
