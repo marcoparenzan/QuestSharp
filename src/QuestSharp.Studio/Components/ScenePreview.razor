@@ -1,0 +1,51 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Draws a scene with the same renderer as the game, without the text: the Studio's preview. *@
+<div class="relative w-full overflow-hidden rounded border border-neon-cyan/30 bg-black" style="aspect-ratio: 16 / 10; max-width: min(960px, max(320px, calc((100vh - 16rem) * 1.6)));">
+    <canvas @ref="canvas" class="pixel absolute inset-0 h-full w-full"></canvas>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SceneSnapshot Scene { get; set; } = null!;
+    [Parameter, EditorRequired] public string AssetBase { get; set; } = "";
+    [Parameter] public string Graphics { get; set; } = "hd";
+    [Parameter] public RetroRender? Retro { get; set; }
+
+    private ElementReference canvas;
+    private IJSObjectReference? module, painter;
+    private SceneSnapshot? pushed;
+    private string? pushedBase, pushedGraphics;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender) module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuestSharp.Web/js/questsharp.js");
+            if (module is null) return;
+            // another game means another place to load images from
+            if (pushedBase != AssetBase)
+            {
+                if (painter is not null) { await painter.InvokeVoidAsync("dispose"); await painter.DisposeAsync(); }
+                painter = await module.InvokeAsync<IJSObjectReference>("createCanvas", canvas, AssetBase);
+                (pushedBase, pushed) = (AssetBase, null);
+            }
+            if (painter is null || (ReferenceEquals(Scene, pushed) && Graphics == pushedGraphics)) return;
+            (pushed, pushedGraphics) = (Scene, Graphics);
+            var frame = Graphics != "hd" && Retro is not null ? await Retro(Scene, Graphics) : null;
+            if (frame is null) await painter.InvokeVoidAsync("setScene", Scene);
+            else await painter.InvokeVoidAsync("setFrame", frame, Scene.Room);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (painter is not null) { await painter.InvokeVoidAsync("dispose"); await painter.DisposeAsync(); }
+            if (module is not null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

@@ -1,154 +1,166 @@
-using QuestSharp.Adventure.Play;
 using QuestSharp.Adventure.Scripting;
 using QuestSharp.Adventure.Story;
-using QuestSharp.UI.Services;
+using QuestSharp.Platform;
+using QuestSharp.Runtime;
 
 namespace QuestSharp.Studio.Services;
 
 /// <summary>
-/// The state of one Studio tab: the open story, the editor buffers (saved or not), the latest diagnostics and the
-/// story definition built from the current buffers. Everything that plays or checks uses the buffers, so what you see
-/// is what you typed, saved or not.
+/// The state of one Studio tab: the open game as a working copy of its text files. The code editor and the designer
+/// both change that copy, everything that checks or plays reads it, and <see cref="Save"/> writes what differs.
 /// </summary>
-public sealed class StudioSession(StoryCatalog catalog, GameSessionFactory games)
+public sealed class StudioSession(GameCatalog catalog)
 {
     private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"];
 
-    private readonly Dictionary<string, string> buffers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> dirty = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> saved = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<string> images = [];
 
-    public StoryCatalog Catalog => catalog;
-    public GameSessionFactory Games => games;
-    public DirectoryStorySource? Source { get; private set; }
-    public string? StoryName { get; private set; }
-    public string? OpenPath { get; private set; }
-    public StoryDefinition? Definition { get; private set; }
+    public IReadOnlyList<string> Games() => catalog.Names();
+    public string? Name { get; private set; }
+    public string? Folder { get; private set; }
+    /// <summary>The working copy.</summary>
+    public GameFiles Files { get; private set; } = new();
+    /// <summary>The platform rooms of the working copy, and the list of its scene rooms.</summary>
+    public GameDefinition Game { get; private set; } = new();
+    public RoomEditor Editor { get; private set; } = new(new GameDefinition());
+    /// <summary>The scene rooms as <c>story.bas</c> declares them; null while it does not load.</summary>
+    public StoryDefinition? Story { get; private set; }
     public IReadOnlyList<StoryDiagnostic> Diagnostics { get; private set; } = [];
     public bool HasErrors => Diagnostics.Any(d => d.IsError);
-    /// <summary>Language the game is played in ("en" or any language the story offers).</summary>
-    public string Language { get; set; } = "en";
-    /// <summary>Look of the scene preview and of Play: hd, vga or ega.</summary>
-    public string Graphics { get; set; } = "hd";
-    public IReadOnlyList<string> Languages() => Source is null ? ["en"] : StoryRuntime.AvailableLanguages(Effective);
-    public string AssetBase => StoryName is null ? "" : QuestSharpServiceExtensions.AssetBase(StoryName);
+    /// <summary>Grows every time the text of the files changes from outside the code editor.</summary>
+    public int TextVersion { get; private set; }
 
-    /// <summary>Raised whenever the story, the files, the buffers or the diagnostics change.</summary>
-    public event Action? Changed;
-    private void Notify() => Changed?.Invoke();
+    public string AssetBase => Name is null ? "" : $"games/{Uri.EscapeDataString(Name)}/assets";
+    public IEnumerable<string> AllFiles() => Files.All.Keys.Concat(images);
+    public static bool IsImage(string path) => ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
+    public bool IsDirty(string path) => Files[path] is { } t && (!saved.TryGetValue(path, out var s) || s != t);
+    public bool AnyDirty => Files.All.Keys.Any(IsDirty);
 
-    // ---- stories and files ----
+    public IReadOnlyList<string> Languages() =>
+        ["en", "it", .. Files.All.Keys.Where(f => f.StartsWith("lang/", StringComparison.OrdinalIgnoreCase))
+            .Select(f => Path.GetFileNameWithoutExtension(f).ToLowerInvariant()).Where(c => c != "it" && c != "en").Distinct()];
 
-    public IReadOnlyList<string> Stories() => catalog.Names();
+    /// <summary>Every room of the game with its type, the start room first.</summary>
+    public IReadOnlyList<(string Id, string Type)> Rooms() =>
+        Game.Rooms.Keys.Select(id => (Id: id, Type: RoomTypes.Platform))
+            .Concat(Game.SceneRooms.Select(id => (Id: id, Type: RoomTypes.Scene)))
+            .OrderByDescending(r => r.Id.Equals(Game.Info.Start, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(r => r.Id, StringComparer.OrdinalIgnoreCase).ToList();
 
-    public async Task OpenStoryAsync(string name)
+    public async Task OpenAsync(string name)
     {
-        Source = catalog.Open(name);
-        StoryName = name;
-        buffers.Clear(); dirty.Clear();
-        Language = "en";
-        OpenPath = Source.Exists("story.bas") ? "story.bas" : Files().FirstOrDefault(IsEditable);
+        Folder = catalog.Folder(name) ?? throw new ArgumentException($"There is no game '{name}'.");
+        Name = name;
+        Files = GameFiles.FromDirectory(Folder);
+        saved = new(Files.All, StringComparer.OrdinalIgnoreCase);
+        var assets = Path.Combine(Folder, "assets");
+        images = !Directory.Exists(assets) ? [] : Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories)
+            .Where(IsImage).Select(f => Path.GetRelativePath(Folder, f).Replace((char)92, '/')).Order().ToList();
+        Story = null;
+        TextVersion++;
         await RefreshAsync();
     }
 
-    public IEnumerable<string> Files() => Source?.ListFiles() ?? [];
-    public IEnumerable<string> ScriptFiles() => Files().Where(IsEditable);
-    public IEnumerable<string> ImageFiles() => Files().Where(IsImage);
-    public static bool IsEditable(string path) => path.EndsWith(".bas", StringComparison.OrdinalIgnoreCase);
-    public static bool IsImage(string path) => ImageExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
-    public bool IsDirty(string path) => dirty.Contains(path);
-    public bool AnyDirty => dirty.Count > 0;
+    /// <summary>The code editor reports new text.</summary>
+    public void SetText(string path, string text) => Files[path] = text;
 
-    public string ReadText(string path) =>
-        buffers.TryGetValue(path, out var t) ? t : Source?.ReadText(path) ?? "";
-
-    public void Open(string path) { OpenPath = path; Notify(); }
-
-    /// <summary>The editor reports new text: keep it in the buffer (not on disk until <see cref="Save"/>).</summary>
-    public void SetBuffer(string path, string text)
+    /// <summary>The designer changed the model: write it into the working copy.</summary>
+    public void Edit(Action change)
     {
-        if (Source is null) return;
-        var onDisk = Source.Exists(path) ? Source.ReadText(path) : null;
-        buffers[path] = text;
-        if (text == onDisk) dirty.Remove(path); else dirty.Add(path);
-        Notify();
+        change();
+        Game.Store();
+        TextVersion++;
+        var problems = Game.Validate();
+        // script diagnostics stay as they were until the next check; model problems are replaced now
+        Diagnostics = [.. Diagnostics.Where(d => d.Code != "QS0001"), .. problems.Select(AsDiagnostic)];
     }
 
-    public void Save(string path)
+    public void Save()
     {
-        if (Source is null || !buffers.TryGetValue(path, out var text)) return;
-        Source.WriteText(path, text);
-        dirty.Remove(path);
-        Notify();
+        if (Folder is null) return;
+        Files.SaveTo(Folder);
+        saved = new(Files.All, StringComparer.OrdinalIgnoreCase);
     }
 
-    public void SaveAll() { foreach (var p in dirty.ToList()) Save(p); }
-
-    /// <summary>The story as the editor currently holds it: disk files plus unsaved buffers.</summary>
-    public IStorySource Effective => Source is null
-        ? throw new InvalidOperationException("No story open.")
-        : new OverlayStorySource(Source, new Dictionary<string, string>(buffers));
-
-    // ---- checking ----
-
-    /// <summary>Re-checks the story with the current buffers and rebuilds the definition when it loads.</summary>
+    /// <summary>Reloads the model and the story from the working copy and collects every problem.</summary>
     public async Task RefreshAsync(CancellationToken ct = default)
     {
-        if (Source is null) { Notify(); return; }
-        var source = Effective;
-        var diags = await StoryRuntime.CheckAsync(source, ct);
-        Diagnostics = diags;
-        if (!diags.Any(d => d.IsError))
+        if (Name is null) return;
+        var found = new List<StoryDiagnostic>();
+        var game = GameDefinition.Load(Files, out var problems);
+        found.AddRange(problems.Select(AsDiagnostic));
+        Game = game;
+        Editor = new(game);
+
+        foreach (var (path, text) in Files.All.Where(f => f.Key.StartsWith("lang/") && f.Key.EndsWith(".yaml")))
+            try { Yaml.Read<Dictionary<string, string>>(text); }
+            catch (YamlDotNet.Core.YamlException ex) { found.Add(new(path, (int)ex.Start.Line, 1, 1, true, "QS0002", ex.InnerException?.Message ?? ex.Message)); }
+
+        var source = new GameFilesStorySource(Name, Files);
+        if (Files[StoryRuntime.MainFile] is not null)
         {
-            try
+            string[] external = [.. game.Rooms.Keys];
+            found.AddRange(await StoryRuntime.CheckAsync(source, ct, external));
+            if (!found.Any(d => d.IsError && d.File.EndsWith(".bas")))
             {
-                await using var rt = await StoryRuntime.LoadAsync(source, null, null, ct);
-                Definition = rt.Definition;
+                try
+                {
+                    await using var runtime = await StoryRuntime.LoadAsync(source, null, null, ct, external);
+                    Story = runtime.Definition;
+                    foreach (var id in game.SceneRooms.Where(id => !Story.Rooms.ContainsKey(id)))
+                        found.Add(new(StoryRuntime.MainFile, 1, 1, 1, true, "QS0003", $"story.bas does not declare the scene room '{id}'."));
+                }
+                catch (StoryLoadException ex) { found.AddRange(ex.Diagnostics); }
             }
-            catch (StoryLoadException ex) { Diagnostics = [.. diags, .. ex.Diagnostics]; }
         }
-        Notify();
+        else
+        {
+            if (game.SceneRooms.Count > 0) found.Add(new(GameDefinition.MainFile, 1, 1, 1, true, "QS0004", "A game with scene rooms needs a story.bas."));
+            foreach (var (path, text) in Files.All.Where(f => f.Key.EndsWith(".bas")))
+                found.AddRange(ScriptCheck.Errors(text).Select(e => new StoryDiagnostic(path, 1, 1, 1, true, "QS0005", e)));
+        }
+        Diagnostics = found.Distinct().ToList();
     }
 
-    // ---- playing ----
+    private static StoryDiagnostic AsDiagnostic(Problem p) => new(p.File, 1, 1, 1, true, "QS0001", p.Message);
 
-    /// <summary>Starts a game from the current buffers: the whole game, or one room with a prepared inventory and flags.</summary>
-    public Task<GameSession> PlayAsync(GameStartOptions? options = null, CancellationToken ct = default) =>
-        games.StartAsync(Effective, (options ?? new()) with { Language = Language }, ct);
-
-    // ---- authoring helpers ----
-
-    /// <summary>Creates <c>rooms/{id}.bas</c> from a template and imports it from <c>story.bas</c>.</summary>
-    public async Task NewRoomAsync(string id)
+    /// <summary>Adds a room of either type to the working copy; returns why it cannot, or null.</summary>
+    public async Task<string?> NewRoomAsync(string id, string type, string? from)
     {
-        if (Source is null) throw new InvalidOperationException("No story open.");
         id = id.Trim();
-        if (id.Length == 0 || !(char.IsLetter(id[0]) || id[0] == '_') || id.Any(c => !(char.IsLetterOrDigit(c) || c == '_')))
-            throw new ArgumentException("Room id: letters, digits and underscore only (it is also the script alias).");
-        var path = $"rooms/{id}.bas";
-        if (Source.Exists(path) || buffers.ContainsKey(path)) throw new InvalidOperationException($"{path} already exists.");
+        if (id.Length == 0 || !char.IsAsciiLetter(id[0]) || !id.All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
+            return "Room id: a letter first, then letters, digits and underscore.";
+        if (Game.HasRoom(id)) return $"There is already a room '{id}'.";
 
-        buffers[path] = StoryTemplates.Room(id); dirty.Add(path);
-        var story = ReadText("story.bas").TrimEnd();
-        var import = $"Import \"rooms/{id}\" As {id}";
-        var lastImport = story.Split('\n').Select((l, i) => (l, i)).LastOrDefault(x => x.l.TrimStart().StartsWith("Import ", StringComparison.OrdinalIgnoreCase));
-        var lines = story.Split('\n').ToList();
-        lines.Insert(lastImport.l is null ? lines.Count : lastImport.i + 1, import);
-        SetBuffer("story.bas", string.Join('\n', lines).Replace("\r", "") + "\n");
-        Save(path); Save("story.bas");
-        OpenPath = path;
+        if (type == RoomTypes.Platform)
+        {
+            var back = from is not null && Game.HasRoom(from) ? from : null;
+            if (Editor.AddRoom(id, back) is null) return "That id cannot be used.";
+            Game.Store();
+        }
+        else
+        {
+            Files[GameDefinition.RoomFile(id)] = "type: scene\n";
+            Files[GameDefinition.HookFile(id)] = SceneTemplate(id);
+            var story = Files[StoryRuntime.MainFile] ?? $"Story.Title = \"{Game.Info.Title.Replace("\"", "\"\"")}\"\n";
+            var lines = story.Replace("\r", "").TrimEnd().Split('\n').ToList();
+            var last = lines.FindLastIndex(l => l.TrimStart().StartsWith("Import ", StringComparison.OrdinalIgnoreCase));
+            lines.Insert(last < 0 ? lines.Count : last + 1, $"Import \"rooms/{id}/room\" As {id}");
+            Files[StoryRuntime.MainFile] = string.Join('\n', lines) + "\n";
+        }
+        TextVersion++;
         await RefreshAsync();
+        return null;
     }
-}
 
-public static class StoryTemplates
-{
-    public static string Room(string id) => $$"""
-        ' Room: {{id}}
+    private static string SceneTemplate(string id) => $$"""
+        ' Scene room: {{id}}
 
         Dim r = Story.Room("{{id}}")
         r.Title = "{{id}}"
         r.Description = "Describe the room here."
-        ' r.Exit("est", "other_room")
+        ' r.Exit("east", "other_room")
         ' r.Contains("some_item")
 
         r.Background("scenes/{{id}}.png")

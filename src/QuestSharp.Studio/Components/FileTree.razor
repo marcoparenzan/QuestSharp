@@ -88,7 +88,7 @@
     }
 
     private static string Kind(string path) =>
-        path.EndsWith(".bas", StringComparison.OrdinalIgnoreCase) ? "script" :
+        path.EndsWith(".bas", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".yaml", StringComparison.OrdinalIgnoreCase) ? "script" :
         StudioSession.IsImage(path) ? "image" : "other";
 
     private RenderFragment RenderNode(Node n, int depth) => @<div>

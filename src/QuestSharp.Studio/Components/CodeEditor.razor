@@ -11,6 +11,8 @@
 @code {
     [Parameter] public string? Path { get; set; }
     [Parameter] public string Text { get; set; } = "";
+    /// <summary>Grows when the text changed outside the editor (the designer): the open file is read again.</summary>
+    [Parameter] public int Version { get; set; }
     [Parameter] public IReadOnlyList<StoryDiagnostic> Diagnostics { get; set; } = [];
     [Parameter] public EventCallback<(string Path, string Text)> OnChanged { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
@@ -19,6 +21,7 @@
     private IJSObjectReference? _module, _host;
     private DotNetObjectReference<CodeEditor>? _self;
     private string? _shownPath, _loadError;
+    private int _shownVersion;
     private IReadOnlyList<StoryDiagnostic>? _shownDiagnostics;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -39,10 +42,12 @@
             }
             if (_host is null) return;
 
-            if (Path is not null && Path != _shownPath)
+            if (Path is not null && (Path != _shownPath || Version != _shownVersion))
             {
-                _shownPath = Path;
+                (_shownPath, _shownVersion) = (Path, Version);
                 await _host.InvokeVoidAsync("openModel", Path, Text);
+                // a model that already exists keeps its text: bring it up to date with the working copy
+                await _host.InvokeVoidAsync("setText", Path, Text);
                 _shownDiagnostics = null;
             }
             if (!ReferenceEquals(Diagnostics, _shownDiagnostics))

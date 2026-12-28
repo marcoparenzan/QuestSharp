@@ -6,7 +6,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddQuestSharp(builder.Configuration, builder.Environment.ContentRootPath);
-// platform games (folder games/), edited by the Platform rooms page
 builder.Services.AddScoped<StudioSession>();   // one editing session per browser tab
 
 var app = builder.Build();
@@ -17,7 +16,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseAntiforgery();
 app.MapStaticAssets();
-app.MapStoryAssets();   // the same asset endpoint as the Player: /stories/{story}/assets/{path}
+app.MapQuestSharpGames();   // the same endpoints as the Player
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 app.Run();

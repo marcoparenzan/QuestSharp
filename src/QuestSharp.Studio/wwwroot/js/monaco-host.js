@@ -109,7 +109,7 @@ export class MonacoHost {
     openModel(path, text) {
         let model = this.models.get(path);
         if (!model) {
-            model = monaco.editor.createModel(text, 'qbs', monaco.Uri.parse('file:///' + path));
+            model = monaco.editor.createModel(text, path.endsWith('.yaml') ? 'yaml' : 'qbs', monaco.Uri.parse('file:///' + path));
             model.onDidChangeContent(() => {
                 clearTimeout(this.timer);
                 this.timer = setTimeout(() => this.dotnet.invokeMethodAsync('NotifyChanged', path, model.getValue()), 350);
