@@ -87,14 +87,14 @@
                 else if (tab == Tab.Yaml)
                 {
                     <p class="mb-2 text-neon-cyan/70">rooms/@room.Id/room.yaml</p>
-                    <textarea class="@Code h-[28rem]" spellcheck="false" aria-label="Room YAML" @bind="yaml" @bind:event="oninput"></textarea>
+                    <CodeArea @bind-Value="yaml" Label="Room YAML" Class="@Code" />
                     <button class="@Button mt-2" @onclick="ApplyYaml">Apply</button>
                     <p class="mt-2 text-red-400">@yamlError</p>
                 }
                 else if (tab == Tab.Script)
                 {
                     <p class="mb-2 text-neon-cyan/70">rooms/@room.Id/room.bas · Function OnEnter(room), Function OnUse(room, id)</p>
-                    <textarea class="@Code h-[28rem]" spellcheck="false" aria-label="Room script" value="@script" @oninput="SetScript"></textarea>
+                    <CodeArea Value="@script" ValueChanged="SetScript" Label="Room script" Class="@Code" />
                     @foreach (var line in ScriptCheck.Errors(script))
                     {
                         <p class="text-red-400">@line</p>
@@ -209,7 +209,7 @@
     private const string Field = "rounded border border-neon-cyan/40 bg-black px-2 py-1 text-neon-cyan";
     private const string Button = "rounded border border-neon-cyan/50 px-3 py-1 text-neon-cyan disabled:opacity-40";
     private const string Heading = "text-xs uppercase tracking-widest text-neon-cyan/70";
-    private const string Code = "thin-scroll block w-full rounded border border-neon-green/30 bg-black p-2 text-neon-green";
+    private const string Code = "h-[28rem] w-full border-neon-green/30 bg-black text-neon-green";
     private static string Toggle(bool on) => $"rounded border px-2 py-1 {(on ? "border-neon-yellow text-neon-yellow" : "border-neon-cyan/30 text-neon-cyan")}";
 
     private enum Tab { Design, Yaml, Script, Play }
@@ -299,9 +299,8 @@
         catch (YamlDotNet.Core.YamlException ex) { yamlError = $"line {ex.Start.Line}: {ex.InnerException?.Message ?? ex.Message}"; }
     }
 
-    private void SetScript(ChangeEventArgs e)
+    private void SetScript(string text)
     {
-        var text = e.Value?.ToString() ?? "";
         editor!.Game.Files[GameDefinition.HookFile(room!.Id)] = text;
         Dirty = true;
     }

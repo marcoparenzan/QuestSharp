@@ -48,5 +48,8 @@ public sealed class Texts
         ["Arrows move, space jumps, E uses what is near. Or pick a verb and click, or type: examine, search, use, open."] =
             "Frecce per muoverti, spazio per saltare, E per usare ciò che è vicino. Oppure scegli un verbo e clicca, o scrivi: esamina, cerca, usa, apri.",
         ["Program finished."] = "Programma terminato.",
+        ["Time: {0}"] = "Tempo: {0}",
+        ["Times caught: {0}"] = "Volte catturato: {0}",
+        ["Play again"] = "Gioca ancora",
     };
 }

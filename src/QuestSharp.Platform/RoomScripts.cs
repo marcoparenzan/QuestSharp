@@ -19,7 +19,11 @@ public sealed class RoomApi
         allowed = controls is null ? null : new(controls, StringComparer.OrdinalIgnoreCase);
     }
 
-    public void Say(string text) => game.Say(text);
+    public void Say(object? value) => game.Say(Text(value));
+    /// <summary>Shows a value while a program is being written; programs call it as <c>Debug(value)</c>.</summary>
+    public void Debug(object? value) => game.Trace(Text(value));
+
+    private static string Text(object? value) => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
     public RobotApi Robot(string id) => new(game, game.RobotState(Check(id)), Check(id));
     public DoorApi Door(string id) => new(game, Check(id));
     public bool Has(string item) => game.Inventory.Contains(item, StringComparer.OrdinalIgnoreCase);
@@ -81,12 +85,21 @@ internal static class Scripts
 {
     public const long MaximumSteps = 200_000;
 
-    private static IScriptSession Session(RoomApi room)
+    /// <summary>Run before every program, on its own, so that the program keeps its line numbers.</summary>
+    private const string Prelude = """
+        Function Debug(value)
+            Room.Debug(value)
+        End Function
+        """;
+
+    private static async Task<IScriptSession> SessionAsync(RoomApi room)
     {
         var bindings = new HostBindings();
         bindings.SetValue("Room", room);
         var options = new ScriptEngineOptions { MaximumSteps = MaximumSteps, UserLibraryDirectory = null, StandardLibraryDirectory = null };
-        return new ScriptEngine(options: options, moduleResolver: new NoModules()).CreateSession(bindings);
+        var session = new ScriptEngine(options: options, moduleResolver: new NoModules()).CreateSession(bindings);
+        await session.ExecuteAsync(new ScriptSource(Prelude, "<prelude>"));
+        return session;
     }
 
     /// <summary>Runs a program. Returns the error message, or null.</summary>
@@ -94,7 +107,7 @@ internal static class Scripts
     {
         var parsed = new ScriptParser().ParseScript(new ScriptSource(program, file));
         if (parsed.Diagnostics.FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error) is { } bad) return Describe(bad);
-        await using var session = Session(room);
+        await using var session = await SessionAsync(room);
         try { await session.ExecuteAsync(new ScriptSource(program, file)); return null; }
         catch (ScriptRuntimeException ex) { return Describe(ex.Diagnostic); }
     }
@@ -102,7 +115,7 @@ internal static class Scripts
     /// <summary>Runs <paramref name="program"/> and then calls <paramref name="hook"/>, if the program declares it.</summary>
     public static async Task<string?> CallAsync(RoomApi room, string program, string file, string hook, string? argument = null)
     {
-        await using var session = Session(room);
+        await using var session = await SessionAsync(room);
         try
         {
             await session.ExecuteAsync(new ScriptSource(program, file));

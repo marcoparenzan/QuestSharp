@@ -33,5 +33,6 @@ devices:
   controls: [unit7, east]
   program: |
     ' Maintenance console. The object Room is what this terminal can reach.
+    ' Debug(value) shows a value while you work on a program.
 doors:
 - { id: east, name: door, x: 920, y: 560, to: server, description: A heavy sliding door. It has no handle. }

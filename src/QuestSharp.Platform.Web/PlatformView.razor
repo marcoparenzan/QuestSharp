@@ -14,14 +14,23 @@
                     <button class="ml-auto rounded border border-neon-green/60 px-3 py-1 text-neon-green hover:bg-neon-green/10" @onclick="Run">Run (Ctrl+Enter)</button>
                     <button class="rounded border border-neon-pink/60 px-3 py-1 text-neon-pink hover:bg-neon-pink/10" @onclick="Close">Close (Esc)</button>
                 </div>
-                <textarea class="thin-scroll min-h-0 flex-1 resize-none rounded border border-neon-green/30 bg-black p-2 text-neon-green outline-none"
-                          spellcheck="false" aria-label="Program" @bind="program" @bind:event="oninput" @ref="editor"></textarea>
+                <CodeArea @ref="editor" @bind-Value="program" Label="Program" Class="flex-1 border-neon-green/30 bg-black text-neon-green" />
                 <div class="thin-scroll h-24 overflow-y-auto whitespace-pre-wrap text-neon-cyan">
                     @foreach (var line in output)
                     {
                         <div>@line</div>
                     }
                 </div>
+            </div>
+        }
+        @if (game is { Won: true })
+        {
+            <div class="absolute inset-4 flex flex-col items-center justify-center gap-4 rounded border border-neon-pink/60 bg-black/95 p-6 text-center" role="dialog" aria-label="@game.Texts.T("You did it: you are out.")">
+                <p class="text-xs tracking-widest text-neon-cyan">@game.Texts.T(game.Definition.Info.Title)</p>
+                <h2 class="glow-pink text-3xl font-bold tracking-widest text-neon-pink">@game.Texts.T("You did it: you are out.")</h2>
+                <p class="text-neon-green">@string.Format(game.Texts.T("Time: {0}"), TimeSpan.FromSeconds(game.PlayTime).ToString(@"m\:ss"))</p>
+                <p class="text-neon-yellow">@string.Format(game.Texts.T("Times caught: {0}"), game.Caught)</p>
+                <button class="mt-2 rounded border border-neon-green/60 px-5 py-2 text-neon-green hover:bg-neon-green/10" @onclick="Restart">@game.Texts.T("Play again")</button>
             </div>
         }
         @if (error is not null)
@@ -70,7 +79,7 @@
     private static readonly string[] Verbs = [PlatformVerbs.Examine, PlatformVerbs.Search, PlatformVerbs.Use, PlatformVerbs.Open];
 
     private ElementReference canvas, logBox;
-    private ElementReference editor;
+    private CodeArea? editor;
     private IJSObjectReference? module, view;
     private DotNetObjectReference<PlatformView>? self;
     private PlatformGame? game;
@@ -104,7 +113,7 @@
             scroll = false;
             await module.InvokeVoidAsync("scrollToEnd", logBox);
         }
-        if (focusEditor && game?.Console is not null)
+        if (focusEditor && game?.Console is not null && editor is not null)
         {
             focusEditor = false;
             await editor.FocusAsync();
@@ -163,6 +172,14 @@
         shown = game?.Revision ?? -1;
         scroll = true;
         StateHasChanged();
+    }
+
+    private async Task Restart()
+    {
+        game = await PlatformGame.StartAsync(Definition, Language, StartRoom, Inventory);
+        programs.Clear();
+        (openConsole, verb, command, output) = (null, null, "", []);
+        Changed();
     }
 
     private async Task Run()

@@ -1,0 +1,24 @@
+<div class="flex min-h-0 overflow-hidden rounded border font-mono leading-5 @Class">
+    @* the numbers follow the text: no wrapping, same line height, scrolled together *@
+    <div class="select-none overflow-hidden whitespace-pre border-r border-current/30 py-2 pl-2 pr-2 text-right opacity-40" aria-hidden="true">@Numbers</div>
+    <textarea @ref="area" class="thin-scroll min-h-0 min-w-0 flex-1 resize-none whitespace-pre bg-transparent p-2 leading-5 outline-none"
+              wrap="off" spellcheck="false" aria-label="@Label" value="@Value" @oninput="Changed"
+              onscroll="this.previousElementSibling.scrollTop = this.scrollTop"></textarea>
+</div>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Code";
+    /// <summary>Size and colours of the box.</summary>
+    [Parameter] public string Class { get; set; } = "";
+
+    private ElementReference area;
+
+    // the blank lines at the end let the numbers scroll as far as a text with a horizontal scrollbar
+    private string Numbers => string.Join('\n', Enumerable.Range(1, (Value ?? "").Count(c => c == '\n') + 1)) + "\n\n\n";
+
+    public ValueTask FocusAsync() => area.FocusAsync();
+
+    private Task Changed(ChangeEventArgs e) => ValueChanged.InvokeAsync(e.Value?.ToString() ?? "");
+}

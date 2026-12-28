@@ -142,6 +142,10 @@ public class StationTests
     }
 
     [Theory]
+    [InlineData("Dim sum = 385\nDebug(sum)", "> 385")]
+    [InlineData("Debug(\"sum = \" & 7 / 2)", "> sum = 3.5")]
+    [InlineData("Room.Say(42)", "42")]
+    [InlineData("Debug(1)\n\nRoom.Nothing()", "line 3")]
     [InlineData("Do\nLoop", "step")]
     [InlineData("Room.Robot(\"sentry1\").Stop()", "not reachable")]
     [InlineData("Room.Nothing()", "line 1")]
@@ -155,6 +159,16 @@ public class StationTests
         await Hold(game, 2);
         var output = await game.RunProgramAsync(program);
         Assert.Contains(output, line => line.Contains(expected, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Time_stops_at_the_victory_and_is_counted_before()
+    {
+        var game = await PlatformGame.StartAsync(Station(), "en", "server");
+        await Hold(game, 1);
+        Assert.InRange(game.PlayTime, 0.9, 1.1);
+        Assert.Equal(0, game.Caught);
+        Assert.False(game.Won);
     }
 
     [Fact]

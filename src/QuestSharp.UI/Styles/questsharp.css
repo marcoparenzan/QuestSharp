@@ -7,6 +7,7 @@
 @source "../../QuestSharp.Player/Components";
 @source "../../QuestSharp.Player.Client/Pages";
 @source "../../QuestSharp.Platform.Web/PlatformView.razor";
+@source "../../QuestSharp.Platform.Web/CodeArea.razor";
 
 @theme {
   --color-neon-cyan: #00f0ff;

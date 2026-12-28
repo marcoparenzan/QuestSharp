@@ -325,10 +325,14 @@ Run the Player and open `http://localhost:5100/platform` (first game found) or `
 Examining works from anywhere. Anything else needs the player to be there: on the same surface they walk to it,
 otherwise "You are too far".
 
+Leaving through the exit shows the final screen, with the time played, how many times a robot caught you and
+*Play again*.
+
 ### Programming a terminal
 
-A terminal opens a console. Write QBSharp and press Ctrl+Enter (Esc closes). The only object is `Room`, and it reaches
-only the robots and doors the terminal controls:
+A terminal opens a console with line numbers. Write QBSharp and press Ctrl+Enter (Esc closes). The game is reached
+through `Room`, which sees only the robots and doors the terminal controls. There is no `Print`: to look at a value
+use `Debug(value)`, which shows `> value` under the editor; errors give the line number.
 
 ```vb
 Room.Robot("sentry1").Stop()          ' also Start(), X, Direction, Running
@@ -338,6 +342,7 @@ For i = 1 To 10
     total = total + i * i
 Next
 Room.Door("vault").Unlock(total)      ' also Open(), Close(), IsOpen
+Debug(total)                          ' shows > 385
 Room.Say("Done: " & total)            ' Room.Has("item") tests the inventory
 ```
 

@@ -33,6 +33,7 @@ Mission* (original art), with terminals where the player writes programs. The di
 - [x] **Terminal**: a QBSharp program written by the player stops robots and opens doors.
 - [x] **Two connected rooms** in a folder-per-room format (`games/station`), with a fluent C# builder for the same model.
 - [x] **Platform designer** in the Studio.
+- [x] **Final screen**, `Debug(value)` for player programs, line numbers in the terminal and in the designer.
 - [ ] Join the two runtimes: one adventure that has both illustrated-text rooms and platform rooms.
 - [ ] Save and load, sprites and backgrounds from files, sound, elevators.
 - [ ] Later: signal analysis with ScienceSharp, programs that keep running in a room, Studio operations for Ralf, MIDI

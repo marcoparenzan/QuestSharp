@@ -53,6 +53,10 @@ public sealed class PlatformGame
     /// <summary>The terminal whose console is open, if any.</summary>
     public Device? Console { get; private set; }
     public bool Won { get; private set; }
+    /// <summary>Seconds played until now, or until the victory.</summary>
+    public double PlayTime { get; private set; }
+    /// <summary>How many times a robot caught the player.</summary>
+    public int Caught { get; private set; }
     /// <summary>Changes whenever text, inventory, console or victory change.</summary>
     public int Revision { get; private set; }
     public double X => x;
@@ -78,6 +82,13 @@ public sealed class PlatformGame
         Revision++;
     }
 
+    /// <summary>A value a program wants to look at: shown as it is, never translated or formatted.</summary>
+    internal void Trace(string line)
+    {
+        log.Add("> " + line);
+        Revision++;
+    }
+
     public async Task FlushAsync()
     {
         while (pending.TryDequeue(out var action)) await action();
@@ -91,6 +102,7 @@ public sealed class PlatformGame
         useHeld = input.Use;
         if (Won) return;
         seconds = Math.Clamp(seconds, 0, 0.1);
+        PlayTime += seconds;
         while (seconds > 0)
         {
             var dt = Math.Min(Step, seconds);
@@ -167,6 +179,7 @@ public sealed class PlatformGame
         {
             var s = state.Robots[robot.Id];
             if (s.Stopped || Math.Abs(s.X - x) >= 30 || Math.Abs(robot.Y - y) >= 40) continue;
+            Caught++;
             Say("A robot catches you!");
             Respawn();
             return;
