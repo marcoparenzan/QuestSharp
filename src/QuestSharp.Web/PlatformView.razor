@@ -1,3 +1,4 @@
+@namespace QuestSharp.Web
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
@@ -5,11 +6,11 @@
     <div class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center">
         <canvas @ref="canvas" width="960" height="600" class="pixel max-h-full w-full max-w-full rounded border border-neon-cyan/30 object-contain"></canvas>
 
-        @if (game?.Console is { } console)
+        @if (Game.Platform.Console is { } console)
         {
             <div class="absolute inset-4 flex flex-col gap-2 rounded border border-neon-green/60 bg-black/95 p-3" @onkeydown="OnConsoleKey">
                 <div class="flex items-center gap-2">
-                    <span class="text-neon-green">@game.NameOf(console)</span>
+                    <span class="text-neon-green">@Game.Platform.NameOf(console)</span>
                     <span class="text-xs text-neon-green/60">Room: @string.Join(", ", console.Controls) · @(console.PausesWorld ? "the room waits" : "the room keeps moving")</span>
                     <button class="ml-auto rounded border border-neon-green/60 px-3 py-1 text-neon-green hover:bg-neon-green/10" @onclick="Run">Run (Ctrl+Enter)</button>
                     <button class="rounded border border-neon-pink/60 px-3 py-1 text-neon-pink hover:bg-neon-pink/10" @onclick="Close">Close (Esc)</button>
@@ -23,24 +24,10 @@
                 </div>
             </div>
         }
-        @if (game is { Won: true })
-        {
-            <div class="absolute inset-4 flex flex-col items-center justify-center gap-4 rounded border border-neon-pink/60 bg-black/95 p-6 text-center" role="dialog" aria-label="@game.Texts.T("You did it: you are out.")">
-                <p class="text-xs tracking-widest text-neon-cyan">@game.Texts.T(game.Definition.Info.Title)</p>
-                <h2 class="glow-pink text-3xl font-bold tracking-widest text-neon-pink">@game.Texts.T("You did it: you are out.")</h2>
-                <p class="text-neon-green">@string.Format(game.Texts.T("Time: {0}"), TimeSpan.FromSeconds(game.PlayTime).ToString(@"m\:ss"))</p>
-                <p class="text-neon-yellow">@string.Format(game.Texts.T("Times caught: {0}"), game.Caught)</p>
-                <button class="mt-2 rounded border border-neon-green/60 px-5 py-2 text-neon-green hover:bg-neon-green/10" @onclick="Restart">@game.Texts.T("Play again")</button>
-            </div>
-        }
-        @if (error is not null)
-        {
-            <div class="absolute inset-4 overflow-auto rounded border border-red-500 bg-black/95 p-3 text-red-300">@error</div>
-        }
     </div>
 
     <aside class="flex min-h-0 w-full flex-col gap-2 lg:w-80">
-        <h1 class="text-lg font-bold tracking-widest text-neon-pink">@(game is null ? "" : game.Texts.T(game.Definition.Info.Title))</h1>
+        <h1 class="text-lg font-bold tracking-widest text-neon-pink">@Game.Title</h1>
         <div class="flex flex-wrap gap-1">
             @foreach (var v in Verbs)
             {
@@ -49,15 +36,12 @@
             }
         </div>
         <div @ref="logBox" class="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto rounded border border-neon-cyan/20 bg-panel/70 p-2" aria-live="polite">
-            @if (game is not null)
+            @foreach (var line in Game.Log)
             {
-                @foreach (var line in game.Log)
-                {
-                    <p>@line</p>
-                }
+                <p class="whitespace-pre-wrap">@line.Text</p>
             }
         </div>
-        <div class="text-xs text-neon-yellow/80">@(game is null ? "" : string.Join(" · ", game.Inventory.Select(game.Texts.T)))</div>
+        <div class="text-xs text-neon-yellow/80">@string.Join(" · ", Game.InventoryNames)</div>
         <form @onsubmit="Submit" class="flex gap-1">
             <input class="min-w-0 flex-1 rounded border border-neon-green/50 bg-black px-2 py-1 text-neon-green outline-none"
                    aria-label="Command" placeholder="search the cabinet" autocomplete="off" @bind="command" @bind:event="oninput" />
@@ -68,13 +52,10 @@
 </div>
 
 @code {
-    /// <summary>The game to play.</summary>
-    [Parameter, EditorRequired] public GameDefinition Definition { get; set; } = null!;
-    [Parameter] public string? Language { get; set; }
-    /// <summary>Start in this room instead of the game's start room.</summary>
-    [Parameter] public string? StartRoom { get; set; }
-    /// <summary>Items the player already carries.</summary>
-    [Parameter] public IReadOnlyList<string>? Inventory { get; set; }
+    [Parameter, EditorRequired] public QuestGame Game { get; set; } = null!;
+    /// <summary>What the player wrote on each terminal; it outlives the view.</summary>
+    [Parameter, EditorRequired] public Dictionary<string, string> Programs { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     private static readonly string[] Verbs = [PlatformVerbs.Examine, PlatformVerbs.Search, PlatformVerbs.Use, PlatformVerbs.Open];
 
@@ -82,122 +63,107 @@
     private CodeArea? editor;
     private IJSObjectReference? module, view;
     private DotNetObjectReference<PlatformView>? self;
-    private PlatformGame? game;
-    private string? verb, error, openConsole;
+    private string? verb, openConsole;
     private string command = "", program = "";
     private IReadOnlyList<string> output = [];
-    private readonly Dictionary<string, string> programs = new();
     private int shown = -1;
-    private bool scroll, focusEditor;
+    private bool scroll = true, focusEditor;
 
-    private string Label(string v) => game?.Texts.Language == "it"
+    private string Label(string v) => Game.Language == "it"
         ? v switch { PlatformVerbs.Examine => "Esamina", PlatformVerbs.Search => "Cerca", PlatformVerbs.Use => "Usa", _ => "Apri" }
         : char.ToUpperInvariant(v[0]) + v[1..];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        try
         {
-            try
+            if (firstRender)
             {
-                game = await PlatformGame.StartAsync(Definition, Language, StartRoom, Inventory);
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuestSharp.Platform.Web/platform.js");
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuestSharp.Web/js/platform.js");
                 self = DotNetObjectReference.Create(this);
                 view = await module.InvokeAsync<IJSObjectReference>("create", canvas, self);
             }
-            catch (ArgumentException ex) { error = ex.Message; }
-            Changed();
+            if (scroll && module is not null)
+            {
+                scroll = false;
+                await module.InvokeVoidAsync("scrollToEnd", logBox);
+            }
+            if (focusEditor && Game.Platform.Console is not null && editor is not null)
+            {
+                focusEditor = false;
+                await editor.FocusAsync();
+            }
         }
-        if (scroll && module is not null)
-        {
-            scroll = false;
-            await module.InvokeVoidAsync("scrollToEnd", logBox);
-        }
-        if (focusEditor && game?.Console is not null && editor is not null)
-        {
-            focusEditor = false;
-            await editor.FocusAsync();
-        }
+        catch (JSDisconnectedException) { }
     }
 
     /// <summary>One animation frame, called by the JavaScript loop.</summary>
     [JSInvokable]
     public async Task<Frame?> Step(double seconds, bool left, bool right, bool jump, bool use)
     {
-        if (game is null) return null;
-        game.Tick(seconds, new Input(left, right, jump, use));
-        await game.FlushAsync();
-        if (game.Revision != shown) Changed();
-        return game.Frame();
+        var frame = await Game.TickAsync(seconds, new Input(left, right, jump, use));
+        if (Game.Revision != shown) await Changed();
+        return frame;
     }
 
     [JSInvokable]
     public async Task Click(double x, double y)
     {
-        if (game is null) return;
-        game.Click(x, y, verb);
+        await Game.ClickAsync(x, y, verb);
         verb = null;
-        await game.FlushAsync();
-        Changed();
+        await Changed();
     }
 
     private async Task Submit()
     {
-        if (game is null || command.Trim().Length == 0) return;
-        Commands.Submit(game, command);
+        if (command.Trim().Length == 0) return;
+        var text = command;
         command = "";
-        await game.FlushAsync();
-        Changed();
+        await Game.SubmitAsync(text);
+        await Changed();
     }
 
-    // keeps the console in step with the game (it opens, closes when a robot arrives) and redraws the panel
-    private void Changed()
+    // keeps the console in step with the game (it opens, closes when a robot arrives) and redraws
+    private async Task Changed()
     {
-        if (game?.Console is { } console)
+        var console = Game.InScene ? null : Game.Platform.Console;
+        if (console is not null)
         {
-            var key = $"{game.Room.Id}/{console.Id}";
+            var key = $"{Game.RoomId}/{console.Id}";
             if (openConsole != key)
             {
                 openConsole = key;
-                program = programs.GetValueOrDefault(key, console.Program);
+                program = Programs.GetValueOrDefault(key, console.Program);
                 output = [];
                 focusEditor = true;
             }
         }
         else if (openConsole is not null)
         {
-            programs[openConsole] = program;
+            Programs[openConsole] = program;
             openConsole = null;
         }
-        shown = game?.Revision ?? -1;
+        shown = Game.Revision;
         scroll = true;
         StateHasChanged();
-    }
-
-    private async Task Restart()
-    {
-        game = await PlatformGame.StartAsync(Definition, Language, StartRoom, Inventory);
-        programs.Clear();
-        (openConsole, verb, command, output) = (null, null, "", []);
-        Changed();
+        if (Game.InScene || Game.Ended) await OnChanged.InvokeAsync();
     }
 
     private async Task Run()
     {
-        if (game is null) return;
-        output = await game.RunProgramAsync(program);
-        Changed();
+        output = await Game.RunProgramAsync(program);
+        await Changed();
     }
 
-    private void Close()
+    private async Task Close()
     {
-        game?.CloseConsole();
-        Changed();
+        Game.CloseConsole();
+        await Changed();
     }
 
     private async Task OnConsoleKey(KeyboardEventArgs e)
     {
-        if (e.Key == "Escape") Close();
+        if (e.Key == "Escape") await Close();
         else if (e.Key == "Enter" && e.CtrlKey) await Run();
     }
 

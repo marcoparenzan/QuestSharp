@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Description>Blazor view of QuestSharp playable rooms: canvas renderer, keyboard and mouse, terminal console. Works in WebAssembly and on the server.</Description>
+    <Description>Blazor views of QuestSharp games: illustrated scenes, platform rooms and the terminal. Works in WebAssembly and on the server.</Description>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\QuestSharp.Platform\QuestSharp.Platform.csproj" />
+    <ProjectReference Include="..\QuestSharp.Runtime\QuestSharp.Runtime.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,12 +2,10 @@
 
 /* Every project of the solution that uses Tailwind classes in Razor/JS is scanned here. */
 @source "../Components";
-@source "../wwwroot/js";
 @source "../../QuestSharp.Studio/Components";
 @source "../../QuestSharp.Player/Components";
 @source "../../QuestSharp.Player.Client/Pages";
-@source "../../QuestSharp.Platform.Web/PlatformView.razor";
-@source "../../QuestSharp.Platform.Web/CodeArea.razor";
+@source "../../QuestSharp.Web";
 
 @theme {
   --color-neon-cyan: #00f0ff;

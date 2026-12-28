@@ -15,7 +15,7 @@
     <Project Path="src/QuestSharp.Platform/QuestSharp.Platform.csproj" />
     <Project Path="src/QuestSharp.Retro/QuestSharp.Retro.csproj" />
     <Project Path="src/QuestSharp.UI/QuestSharp.UI.csproj" />
-    <Project Path="src/QuestSharp.Platform.Web/QuestSharp.Platform.Web.csproj" />
+    <Project Path="src/QuestSharp.Web/QuestSharp.Web.csproj" />
     <Project Path="src/QuestSharp.Player.Client/QuestSharp.Player.Client.csproj" />
     <Project Path="src/QuestSharp.Player/QuestSharp.Player.csproj" />
     <Project Path="src/QuestSharp.Studio/QuestSharp.Studio.csproj" />

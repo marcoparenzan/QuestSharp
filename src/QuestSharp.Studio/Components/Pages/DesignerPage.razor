@@ -1,7 +1,7 @@
 @page "/platform"
 @rendermode renderMode
 @using QuestSharp.Platform
-@using QuestSharp.Platform.Web
+@using QuestSharp.Web
 @using RoomDefinition = QuestSharp.Platform.RoomDefinition
 @inject GameCatalog Games
 
@@ -103,7 +103,7 @@
                 else if (playing is not null)
                 {
                     <div class="h-full">
-                        <PlatformView @key="playing" Definition="playing" StartRoom="@room.Id" Inventory="Items()" />
+                        <QuestView @key="playing" Start="PlayRoom" AssetBase="" />
                     </div>
                 }
                 else
@@ -298,6 +298,9 @@
         }
         catch (YamlDotNet.Core.YamlException ex) { yamlError = $"line {ex.Start.Line}: {ex.InnerException?.Message ?? ex.Message}"; }
     }
+
+    private Task<QuestSharp.Runtime.QuestGame> PlayRoom() =>
+        QuestSharp.Runtime.QuestGame.StartAsync(playing!.Files, new() { StartRoom = room!.Id, Inventory = [.. Items()] });
 
     private void SetScript(string text)
     {

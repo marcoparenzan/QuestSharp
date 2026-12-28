@@ -21,7 +21,9 @@ public sealed class QuestSharpOptions
 
     /// <summary>Folder that contains the stories (one sub-folder each). Default: the nearest <c>stories</c> folder going up from the app.</summary>
     public string? StoriesRoot { get; set; }
-    /// <summary>The story the Player opens (a sub-folder name). Default: the first one found.</summary>
+    /// <summary>The game the Player opens at <c>/</c> (a folder of games/). Default: the first one found.</summary>
+    public string? Game { get; set; }
+    /// <summary>The story the Studio opens first (a sub-folder name). Default: the first one found.</summary>
     public string? Story { get; set; }
     /// <summary>Optional path of a Ralf-style config.json: only its AzureAIFoundry group is read, to reach Microsoft-Decision-1.</summary>
     public string? RalfConfigFile { get; set; }
@@ -94,12 +96,15 @@ public static class QuestSharpServiceExtensions
             ?? StoryCatalog.FindStoriesRoot(AppContext.BaseDirectory)
             ?? Path.Combine(contentRoot, "games");
         services.AddSingleton(new StoryCatalog(root));
+        services.AddSingleton(new GameCatalog(root));
+        services.AddSingleton<RetroCache>();
+        services.AddSingleton(sp => new DecisionService(TryCreateDecisionClient(config, options, sp.GetRequiredService<ILoggerFactory>().CreateLogger("QuestSharp.Decision"))));
 
         services.AddSingleton<IGameParser>(sp =>
         {
             var log = sp.GetRequiredService<ILoggerFactory>();
             IGameParser? primary = null;
-            var client = TryCreateDecisionClient(config, options, log.CreateLogger("QuestSharp.Decision"));
+            var client = sp.GetRequiredService<DecisionService>().Client;
             if (client is not null) primary = new DecisionParser(client, log.CreateLogger<DecisionParser>());
             return new FallbackParser(primary, new LocalParser(), log.CreateLogger<FallbackParser>());
         });

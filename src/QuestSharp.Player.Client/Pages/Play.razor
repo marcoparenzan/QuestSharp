@@ -1,0 +1,75 @@
+@page "/play/{Game}"
+@page "/platform"
+@page "/platform/{Game}"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@using QuestSharp.Adventure.Parsing
+@using QuestSharp.Adventure.Play
+
+@inject HttpClient Http
+
+<PageTitle>@title</PageTitle>
+
+<div class="fixed inset-0 bg-void font-mono text-slate-200">
+    @if (error is not null)
+    {
+        <p class="p-6 text-neon-pink">@error</p>
+    }
+    else if (files is null)
+    {
+        <p class="p-6 text-neon-cyan">Loading...</p>
+    }
+    else
+    {
+        <QuestView @key="key" Start="Start" AssetBase="@($"games/{Uri.EscapeDataString(name)}/assets")" Graphics="@look" Retro="Retro" />
+    }
+</div>
+
+@code {
+    /// <summary>Folder name under games/; the configured game when omitted.</summary>
+    [Parameter] public string? Game { get; set; }
+    /// <summary><c>?lang=it</c> overrides the configured language.</summary>
+    [SupplyParameterFromQuery] public string? Lang { get; set; }
+    /// <summary><c>?gfx=vga</c> (or <c>ega</c>, <c>hd</c>) overrides the configured look of the scenes.</summary>
+    [SupplyParameterFromQuery] public string? Gfx { get; set; }
+
+    private sealed record Config(string? Game, string Language, string Graphics, bool Decision);
+
+    private Dictionary<string, string>? files;
+    private Config? config;
+    private string name = "", look = "hd", title = "QuestSharp", language = "en", key = "";
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            config ??= await Http.GetFromJsonAsync<Config>("config");
+            name = Game ?? config!.Game ?? throw new InvalidOperationException("There are no games.");
+            look = (string.IsNullOrWhiteSpace(Gfx) ? config!.Graphics : Gfx).ToLowerInvariant();
+            language = string.IsNullOrWhiteSpace(Lang) ? config!.Language : Lang;
+            files = await Http.GetFromJsonAsync<Dictionary<string, string>>($"games/{Uri.EscapeDataString(name)}/files");
+            key = $"{name}/{language}";
+            error = null;
+        }
+        catch (Exception ex) { error = $"Cannot load the game: {ex.Message}"; }
+    }
+
+    private async Task<QuestGame> Start()
+    {
+        var game = await QuestGame.StartAsync(new GameFiles(files!), new()
+        {
+            Language = language,
+            Parser = config!.Decision ? new FallbackParser(new DecisionParser(new HttpDecisionClient(Http)), new LocalParser()) : null,
+        });
+        title = game.Title;
+        StateHasChanged();
+        return game;
+    }
+
+    private async Task<IndexedFrame?> Retro(SceneSnapshot scene, string graphics)
+    {
+        using var response = await Http.PostAsJsonAsync($"games/{Uri.EscapeDataString(name)}/render/{graphics}", scene);
+        return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<IndexedFrame>() : null;
+    }
+
+}

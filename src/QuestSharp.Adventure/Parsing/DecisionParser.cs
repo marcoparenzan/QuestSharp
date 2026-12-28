@@ -79,7 +79,7 @@ public sealed class DecisionParser(IDecisionClient client, ILogger<DecisionParse
         {
             var dirs = room.Exits.ToDictionary(
                 e => e.Key,
-                e => $"go {e.Key}, towards: {story.Rooms[e.Value].Title}");
+                e => $"go {e.Key}, towards: {(story.Rooms.TryGetValue(e.Value, out var to) ? to.Title : e.Value)}");
             dirs[None] = "no direction given";
             questions["direction"] = DecisionQuestion.Choice("Which direction does the player want to go?", dirs);
         }

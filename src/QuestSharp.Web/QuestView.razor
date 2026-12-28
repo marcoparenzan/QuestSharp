@@ -1,0 +1,87 @@
+@namespace QuestSharp.Web
+@implements IAsyncDisposable
+
+@* A whole game in a positioned container: the view follows the type of the room the player is in. *@
+<div class="relative h-full w-full overflow-hidden bg-void">
+    @if (error is not null)
+    {
+        <pre class="h-full overflow-auto whitespace-pre-wrap p-6 text-red-300">@error</pre>
+    }
+    else if (game is null)
+    {
+        <p class="p-6 text-neon-cyan">Loading...</p>
+    }
+    else if (game.InScene)
+    {
+        <SceneView @key="game" Game="game" AssetBase="@AssetBase" Graphics="@Graphics" Retro="Retro" OnChanged="Changed" />
+    }
+    else
+    {
+        <PlatformView @key="game" Game="game" Programs="programs" OnChanged="Changed" />
+    }
+
+    @if (game is { Ended: true })
+    {
+        @if (!dismissed)
+        {
+            <div class="absolute inset-4 z-20 flex flex-col items-center justify-center gap-4 rounded border border-neon-pink/60 bg-black/95 p-6 text-center font-mono" role="dialog" aria-label="@game.T("The End")">
+                <p class="text-xs tracking-widest text-neon-cyan">@game.Title</p>
+                <h2 class="glow-pink text-3xl font-bold tracking-widest text-neon-pink">@game.T(game.Won ? "You did it!" : "The End")</h2>
+                <p class="max-w-2xl whitespace-pre-wrap text-slate-200">@game.Log.LastOrDefault()?.Text</p>
+                <p class="text-neon-green">@string.Format(game.T("Time: {0}"), game.Elapsed.ToString(@"m\:ss"))</p>
+                @if (game.Definition.Rooms.Count > 0)
+                {
+                    <p class="text-neon-yellow">@string.Format(game.T("Times caught: {0}"), game.Caught)</p>
+                }
+                <div class="mt-2 flex gap-3">
+                    <button class="rounded border border-neon-green/60 px-5 py-2 text-neon-green hover:bg-neon-green/10" @onclick="Restart">@game.T("Play again")</button>
+                    <button class="rounded border border-neon-cyan/50 px-5 py-2 text-neon-cyan hover:bg-neon-cyan/10" @onclick="() => dismissed = true">@game.T("Look back")</button>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Starts a new play-through; called again by "Play again".</summary>
+    [Parameter, EditorRequired] public Func<Task<QuestGame>> Start { get; set; } = null!;
+    /// <summary>URL prefix of the game's images.</summary>
+    [Parameter, EditorRequired] public string AssetBase { get; set; } = "";
+    /// <summary>Look of the scene rooms: <c>hd</c>, <c>vga</c> or <c>ega</c>.</summary>
+    [Parameter] public string Graphics { get; set; } = "hd";
+    [Parameter] public RetroRender? Retro { get; set; }
+
+    private readonly Dictionary<string, string> programs = new();
+    private QuestGame? game;
+    private string? error;
+    private bool dismissed, ended;
+
+    protected override Task OnInitializedAsync() => Begin();
+
+    private async Task Begin()
+    {
+        try
+        {
+            var next = await Start();
+            if (game is not null) await game.DisposeAsync();
+            (game, error, dismissed, ended) = (next, null, false, false);
+            programs.Clear();
+        }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    private Task Restart() => Begin();
+
+    // the views ask for a redraw of the whole thing when the room type or the end changes
+    private void Changed()
+    {
+        if (game is null) return;
+        ended = game.Ended;
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (game is not null) await game.DisposeAsync();
+    }
+}

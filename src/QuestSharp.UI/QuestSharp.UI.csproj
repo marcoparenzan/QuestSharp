@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\QuestSharp.Web\QuestSharp.Web.csproj" />
     <ProjectReference Include="..\QuestSharp.Adventure\QuestSharp.Adventure.csproj" />
     <ProjectReference Include="..\QuestSharp.Retro\QuestSharp.Retro.csproj" />
     <PackageReference Include="RalfAI.Providers" Version="1.0.6-net11-preview.1.1" />

@@ -53,5 +53,10 @@ public sealed class Texts
         ["Time: {0}"] = "Tempo: {0}",
         ["Times caught: {0}"] = "Volte catturato: {0}",
         ["Play again"] = "Gioca ancora",
+        ["Look back"] = "Riguarda",
+        ["You did it!"] = "Ce l'hai fatta!",
+        ["The End"] = "Fine",
+        ["Moves"] = "Mosse",
+        ["what do you want to do?"] = "cosa vuoi fare?",
     };
 }

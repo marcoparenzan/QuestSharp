@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\QuestSharp.Platform.Web\QuestSharp.Platform.Web.csproj" />
+    <ProjectReference Include="..\QuestSharp.Web\QuestSharp.Web.csproj" />
   </ItemGroup>
 
 </Project>

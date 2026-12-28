@@ -1,0 +1,111 @@
+@namespace QuestSharp.Web
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* An illustrated scene: full-size canvas with the text overlaid. *@
+<div class="relative h-full w-full overflow-hidden bg-black font-mono">
+    <canvas @ref="canvas" class="pixel absolute inset-0 h-full w-full object-cover"></canvas>
+    <div class="crt pointer-events-none absolute inset-0"></div>
+
+    <header class="pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-between bg-gradient-to-b from-black/70 to-transparent px-4 pb-6 pt-3">
+        <h1 class="glow-pink text-xl font-bold tracking-[0.3em] text-neon-pink outline-none sm:text-2xl" tabindex="-1">@Game.Title.ToUpperInvariant()</h1>
+        <span class="text-xs text-neon-cyan/80">@Game.T("Moves"): @Game.Moves · Parser: @(Game.LastParser.Length > 0 ? Game.LastParser : "—")</span>
+    </header>
+
+    <div class="absolute inset-x-0 bottom-0 flex max-w-[36rem] flex-col gap-2 p-3 sm:p-4">
+        <div @ref="logBox" class="thin-scroll max-h-[38vh] overflow-y-auto rounded border border-neon-cyan/40 bg-black/60 p-3 text-sm leading-relaxed backdrop-blur-sm" aria-live="polite">
+            @foreach (var line in Game.Log)
+            {
+                <p class="@ClassFor(line.Kind) mb-2 whitespace-pre-wrap">@line.Text</p>
+            }
+            @if (busy)
+            {
+                <p class="animate-pulse text-neon-pink/80">▌ ...</p>
+            }
+        </div>
+        <form @onsubmit="Submit" class="flex items-center gap-2 rounded border border-neon-green/60 bg-black/75 px-3 py-2 backdrop-blur-sm">
+            <span class="glow-cyan text-neon-green">&gt;</span>
+            <input @ref="input" @bind="text" @bind:event="oninput" disabled="@busy" autocomplete="off" spellcheck="false" aria-label="Command"
+                   placeholder="@Game.T("what do you want to do?")" class="w-full bg-transparent text-neon-green outline-none placeholder:text-neon-green/30" />
+            <button type="submit" disabled="@busy" class="rounded border border-neon-pink px-3 py-1 text-xs text-neon-pink hover:bg-neon-pink/20 disabled:opacity-40">ENTER</button>
+        </form>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public QuestGame Game { get; set; } = null!;
+    [Parameter, EditorRequired] public string AssetBase { get; set; } = "";
+    [Parameter] public string Graphics { get; set; } = "hd";
+    [Parameter] public RetroRender? Retro { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private ElementReference canvas, logBox, input;
+    private IJSObjectReference? module, painter;
+    private string text = "", shownGraphics = "hd";
+    private bool busy, push = true, scroll = true, focus = true;
+
+    protected override void OnParametersSet()
+    {
+        if (Graphics != shownGraphics) (shownGraphics, push) = (Graphics, true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (firstRender)
+            {
+                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuestSharp.Web/js/questsharp.js");
+                painter = await module.InvokeAsync<IJSObjectReference>("createCanvas", canvas, AssetBase);
+            }
+            if (module is null || painter is null) return;
+            if (push && Game.InScene)
+            {
+                push = false;
+                var scene = Game.Scene!.Scene;
+                var frame = Graphics != "hd" && Retro is not null ? await Retro(scene, Graphics) : null;
+                if (frame is null) await painter.InvokeVoidAsync("setScene", scene);
+                else await painter.InvokeVoidAsync("setFrame", frame, scene.Room);
+            }
+            if (scroll) { scroll = false; await module.InvokeVoidAsync("scrollToBottom", logBox); }
+            if (focus && !busy) { focus = false; await module.InvokeVoidAsync("focus", input); }
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    private async Task Submit()
+    {
+        var command = text.Trim();
+        if (command.Length == 0 || busy) return;
+        text = "";
+        busy = true;
+        StateHasChanged();
+        try { await Game.SubmitAsync(command); }
+        finally
+        {
+            busy = false;
+            push = scroll = focus = true;
+        }
+        await OnChanged.InvokeAsync();
+    }
+
+    private static string ClassFor(string kind) => kind switch
+    {
+        "user" => "text-neon-green",
+        "sys" => "text-neon-pink/90 italic",
+        "room" => "text-neon-cyan",
+        "win" => "text-yellow-300 font-bold",
+        "err" => "text-red-400",
+        _ => "text-slate-200"
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (painter is not null) { await painter.InvokeVoidAsync("dispose"); await painter.DisposeAsync(); }
+            if (module is not null) await module.DisposeAsync();
+        }
+        catch (JSDisconnectedException) { }
+    }
+}

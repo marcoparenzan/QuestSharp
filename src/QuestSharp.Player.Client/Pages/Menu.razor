@@ -1,0 +1,46 @@
+@page "/"
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@inject HttpClient Http
+
+<PageTitle>QuestSharp</PageTitle>
+
+<main class="flex min-h-screen flex-col items-center justify-center gap-4 bg-void p-6 font-mono text-slate-200">
+    <h1 class="glow-pink text-3xl font-bold tracking-[0.3em] text-neon-pink outline-none" tabindex="-1">QUESTSHARP</h1>
+    @if (games is null)
+    {
+        <p class="text-neon-cyan">@(error ?? "Loading...")</p>
+    }
+    else
+    {
+        <ul class="flex w-full max-w-md flex-col gap-2">
+            @foreach (var (name, title) in games)
+            {
+                <li class="flex items-center gap-2 rounded border border-neon-cyan/40 px-4 py-2">
+                    <a class="flex-1 text-neon-cyan hover:text-neon-yellow" href="play/@name" data-enhance-nav="false">@title</a>
+                    <a class="text-xs text-neon-green" href="play/@name?lang=it" data-enhance-nav="false">italiano</a>
+                </li>
+            }
+        </ul>
+    }
+</main>
+
+@code {
+    private List<(string Name, string Title)>? games;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var found = new List<(string, string)>();
+            foreach (var name in await Http.GetFromJsonAsync<string[]>("games") ?? [])
+            {
+                var files = await Http.GetFromJsonAsync<Dictionary<string, string>>($"games/{Uri.EscapeDataString(name)}/files");
+                var title = files is not null && files.TryGetValue(GameCatalog.MainFile, out var yaml) ? Yaml.Read<GameInfo>(yaml).Title : "";
+                found.Add((name, title.Length > 0 ? title : name));
+            }
+            games = found;
+        }
+        catch (Exception ex) { error = $"Cannot list the games: {ex.Message}"; }
+    }
+}
