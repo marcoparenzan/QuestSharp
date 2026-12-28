@@ -25,7 +25,7 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | L6 | **Confidence and latency** | A verb below 0.55 confidence is discarded. Every command costs a network call (a few hundred ms) and tokens. | Configurable threshold; cache for identical commands; an explicit "local only" mode. |
 | L7 | **The local parser is simple** | Verb + nouns, English plus the game language's vocabulary, no sentence analysis: "take the deck and look at the window" is a single command. | See custom verbs; multiple commands ("and", "then") are not supported. |
 | L8 | **Monaco from the CDN** | The Studio does not work offline; the version is pinned (`0.52.2`) but external. | Embed Monaco in `wwwroot` (npm) if offline use is needed. |
-| L9 | **Generated Tailwind CSS is committed** | `src/CyberQuest.UI/wwwroot/cyberquest.css` is regenerated with `npm run build:css` (the build does it by itself if `node_modules` exists). Forgetting to regenerate it after adding classes leaves them unstyled. | Switch to Tailwind's standalone CLI (no Node), as in Screen9. |
+| L9 | **Generated Tailwind CSS is committed** | `src/QuestSharp.UI/wwwroot/questsharp.css` is regenerated with `npm run build:css` (the build does it by itself if `node_modules` exists). Forgetting to regenerate it after adding classes leaves them unstyled. | Switch to Tailwind's standalone CLI (no Node), as in Screen9. |
 | L10 | **One QBSharp instance per game** | Every `GameSession` reloads the story (parse + running `story.bas`): negligible for ep01, to be measured for large stories. | Cache the `StoryDefinition` for read-only games. |
 | L11 | **Studio without automated tests** | The flow (open story, live diagnostics, preview, Play) is verified by driving a browser; the automated tests cover the engine (55) and the retro renderer (8). | Roadmap 0.2. |
 | L12 | **Accessibility** | The canvas has no text equivalent besides the chat; no keyboard navigation in the Studio beyond the native one. | Alternative scene descriptions (`Room.Description` is already available). |
@@ -56,10 +56,10 @@ Known things, limits and questions still unanswered. Each one says what happens 
 ## Cleanup to do
 
 - The old secrets (`Foundry:ConnectionString`) were removed from user-secrets; the new setup uses
-  `CyberQuest:RalfConfigFile`. The API key had appeared in a chat: if you want, **regenerate it** in the Foundry portal.
-- **Lost: Ralf's character reference sheets.** Ralf generated eight sheets (`src/CyberQuest/wwwroot/img/reference/*.png`)
+  `QuestSharp:RalfConfigFile`. The API key had appeared in a chat: if you want, **regenerate it** in the Foundry portal.
+- **Lost: Ralf's character reference sheets.** Ralf generated eight sheets (`src/QuestSharp/wwwroot/img/reference/*.png`)
   and a legend in `USAGE.md` at about 11:00; the old app folder (including `wwwroot`) was deleted when it became
-  `src/CyberQuest.Player`, and `USAGE.md` was then rewritten. The PNGs cannot be recovered; the legend is partly
+  `src/QuestSharp.Player`, and `USAGE.md` was then rewritten. The PNGs cannot be recovered; the legend is partly
   recovered in [docs/reference-sheets.md](docs/reference-sheets.md). Regenerate the sheets with Ralf from
   `stories/ep01-ghost-in-the-grid/assets/sprites/`.
 - The sprites `kai_front.png` and `core_open.png` are in the story but unused.

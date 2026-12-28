@@ -1,8 +1,10 @@
-# CyberQuest
+# QuestSharp
 
-An **engine for illustrated text adventures** in the Sierra style (Space Quest, King's Quest) with a cyberpunk mood
-(Neuromancer, Cyberpunk 2077). Stories are written in **QBSharp**, the natural-language parser is
-**Microsoft-Decision-1** (through RalfAI), and the scenes are pixel art drawn in the browser on a canvas.
+An **engine for quest games**, with an editor, in two flavours: illustrated text adventures in the Sierra style
+(Space Quest, King's Quest) and playable platform rooms. Behaviour is written in **QBSharp**, the natural-language
+parser is **Microsoft-Decision-1** (through RalfAI), and everything is drawn in the browser on a canvas.
+
+The first game made with it is **CyberQuest**, a cyberpunk adventure (Neuromancer, Cyberpunk 2077) in `stories/`.
 
 <p align="center">
   <img src="docs/images/player.png" alt="The Player: a full-screen scene with the chat overlaid" width="48%">
@@ -27,22 +29,22 @@ The two are separate for now. See [USAGE.md](USAGE.md#platform-rooms).
 
 | Part | Project | What it does |
 |---|---|---|
-| **Engine** | `src/CyberQuest.Engine` | Library (NuGet `CyberQuest.Engine`): loads a QBSharp story, plays the commands, computes the scenes, holds the parsers. No dependency on web or UI. |
-| **Retro** | `src/CyberQuest.Retro` | The retro looks: draws a scene on a [Screen9](https://github.com/marcoparenzan/Screen9) card as **VGA 256 colours** (mode 13) or **EGA 16 colours** (mode 7), with palette cycling for the rain. |
-| **UI** | `src/CyberQuest.UI` | Shared Razor class library: the `GameView` component (full-screen scene + chat), `ScenePreview`, a data-driven JavaScript renderer, Tailwind CSS, services and asset endpoints. |
-| **Platform** | `src/CyberQuest.Platform` | Platform rooms: model (YAML and fluent API), simulation, commands, QBSharp terminals, designer operations. |
-| **Platform.Web** | `src/CyberQuest.Platform.Web` | The canvas view of a platform room, used in the browser and by the Studio. |
-| **Player.Client** | `src/CyberQuest.Player.Client` | The WebAssembly part of the Player: the `/platform` page. |
-| **Player** | `src/CyberQuest.Player` | The runtime: a Blazor Server app that plays a story. |
-| **Studio** | `src/CyberQuest.Studio` | The editor: scene browser, Monaco for QBSharp code with live diagnostics, scene preview, *Play room* and *Play game*. |
+| **Adventure** | `src/QuestSharp.Adventure` | Library (NuGet `QuestSharp.Adventure`): loads a QBSharp story, plays the commands, computes the scenes, holds the parsers. No dependency on web or UI. |
+| **Retro** | `src/QuestSharp.Retro` | The retro looks: draws a scene on a [Screen9](https://github.com/marcoparenzan/Screen9) card as **VGA 256 colours** (mode 13) or **EGA 16 colours** (mode 7), with palette cycling for the rain. |
+| **UI** | `src/QuestSharp.UI` | Shared Razor class library: the `GameView` component (full-screen scene + chat), `ScenePreview`, a data-driven JavaScript renderer, Tailwind CSS, services and asset endpoints. |
+| **Platform** | `src/QuestSharp.Platform` | Platform rooms: model (YAML and fluent API), simulation, commands, QBSharp terminals, designer operations. |
+| **Platform.Web** | `src/QuestSharp.Platform.Web` | The canvas view of a platform room, used in the browser and by the Studio. |
+| **Player.Client** | `src/QuestSharp.Player.Client` | The WebAssembly part of the Player: the `/platform` page. |
+| **Player** | `src/QuestSharp.Player` | The runtime: a Blazor Server app that plays a story. |
+| **Studio** | `src/QuestSharp.Studio` | The editor: scene browser, Monaco for QBSharp code with live diagnostics, scene preview, *Play room* and *Play game*. |
 | **Stories** | `stories/` | One folder per story. The first episode is `ep01-ghost-in-the-grid`. |
 | **Tests** | `tests/` | 84 tests: the story and the platform game played to the end, parsers, translations, diagnostics, scenes, retro renderers, designer operations. |
 
 ```text
-CyberQuest.slnx
-src/    CyberQuest.Engine  CyberQuest.UI  CyberQuest.Player  CyberQuest.Studio
+QuestSharp.slnx
+src/    QuestSharp.Adventure  QuestSharp.UI  QuestSharp.Player  QuestSharp.Studio
 stories/ep01-ghost-in-the-grid/   story.bas  items.bas  rooms/*.bas  assets/{scenes,sprites}
-tests/  CyberQuest.Engine.Tests
+tests/  QuestSharp.Adventure.Tests
 docs/   scene-prompts.md (prompts to generate the artwork)    ops/  pack.ps1
 ```
 
@@ -82,7 +84,7 @@ sent to the browser as indexed frames; on VGA the rain animates by *palette cycl
   <img src="docs/images/player-ega-16.png" alt="EGA 16 colours" width="48%">
 </p>
 
-Pick it with `CyberQuest:Graphics` (`hd`, `vga`, `ega`), `?gfx=vga` in the Player URL, or the selector in the Studio.
+Pick it with `QuestSharp:Graphics` (`hd`, `vga`, `ega`), `?gfx=vga` in the Player URL, or the selector in the Studio.
 
 ## Languages
 
@@ -96,7 +98,7 @@ Lang.Add("Rattler hands you a data cube.", "Rattler ti passa un cubo di dati.")
 Lang.Aliases("rattler", "venditore, ambulante")     ' Italian words for the entity "rattler"
 ```
 
-Play in another language with `CyberQuest:Language` (or `?lang=it` in the Player URL, or the language selector in the
+Play in another language with `QuestSharp:Language` (or `?lang=it` in the Player URL, or the language selector in the
 Studio). The engine messages and the local-parser vocabulary of English and Italian are built in; Decision-1
 understands other languages by itself. `ep01` ships with `lang/it.bas`. See [USAGE.md](USAGE.md#translating-a-story).
 
@@ -107,22 +109,22 @@ You need .NET 11 (Player and Studio). `QBSharp.Core`, `RalfAI.*` and `Screen9` a
 
 ```powershell
 dotnet test                                          # 84 tests
-dotnet run --project src/CyberQuest.Player           # http://localhost:5100: plays ep01; /platform plays games/station
-dotnet run --project src/CyberQuest.Studio           # http://localhost:5200: edits the stories
+dotnet run --project src/QuestSharp.Player           # http://localhost:5100: plays ep01; /platform plays games/station
+dotnet run --project src/QuestSharp.Studio           # http://localhost:5200: edits the stories
 ```
 
 Without credentials the game uses the local rule-based parser. For Microsoft-Decision-1:
 
 ```powershell
-cd src/CyberQuest.Player
-dotnet user-secrets set "CyberQuest:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
+cd src/QuestSharp.Player
+dotnet user-secrets set "QuestSharp:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
 ```
 
 (Player and Studio share the same secrets.) Details in [USAGE.md](USAGE.md).
 
 ## How it came about
 
-CyberQuest started as a Blazor Server app with the world written in C#. Then the definition of the world and the story
+QuestSharp started as CyberQuest, a Blazor Server app with the world written in C#. Then the definition of the world and the story
 moved into QBSharp, the core became a library (and a NuGet package), the app became the *player*, and the *Studio*
 was born to write stories. The client for Decision-1 lives in RalfAI. The artwork is generated with image models from
 the prompts in [docs/scene-prompts.md](docs/scene-prompts.md).

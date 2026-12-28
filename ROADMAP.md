@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **preview** (`CyberQuest.Engine 0.1.0-net11-preview.1`). What exists works and is covered by tests; what follows is in
+Status: **preview** (`QuestSharp.Adventure 0.1.0-net11-preview.1`). What exists works and is covered by tests; what follows is in
 order of priority, not of date.
 
 ## Done
@@ -8,7 +8,7 @@ order of priority, not of date.
 - [x] First version: a Blazor Server app with a Microsoft-Decision-1 parser, drawn scenes and a chat overlay.
 - [x] **World and story in QBSharp**: rooms, items, characters, scenes and rules are scripts; the engine no longer
   contains the story.
-- [x] **Core as a library** (`CyberQuest.Engine`), shared UI (`CyberQuest.UI`), **Player** as the runtime.
+- [x] **Core as a library** (`QuestSharp.Adventure`), shared UI (`QuestSharp.UI`), **Player** as the runtime.
 - [x] **Studio**: scene browser, collapsible file tree, Monaco with QBSharp (colours, real completion, live
   diagnostics), scene preview with adjustable state, *Play room* / *Play game* on unsaved buffers, creating a room
   from a template.
@@ -60,7 +60,7 @@ Mission* (original art), with terminals where the player writes programs. The de
   between rooms, animated neon by palette cycling (the `pulse` effect is a static tint), sprite bob in the retro looks.
 - [ ] **In-canvas text with the IBM VGA font**: the chat as a Sierra-style text box drawn on the card (today it is HTML
   over the canvas, which is better for scrolling and pasting).
-- [ ] **Terminal player**: show the retro frames with Screen9's ANSI renderer, to play CyberQuest in a console.
+- [ ] **Terminal player**: show the retro frames with Screen9's ANSI renderer, to play QuestSharp in a console.
 - [ ] **Sound**: PC speaker / AdLib-style music and effects through Screen9's `PCMusic` and `PCSpeaker`.
 
 - [ ] **More episodes / chapters**: state carried from one story to another, `Import` of libraries shared between
@@ -69,7 +69,7 @@ Mission* (original art), with terminals where the player writes programs. The de
 - [ ] **Artwork generation from the Studio** (via Ralf): from a room's prompt to the image in `assets/`.
 - [ ] **Audio**: ambient music per room and effects per hook (`Game.Play("...")`).
 - [ ] **Effects**: more renderer effects (fog, glitch, flickering neon) and frame-by-frame sprite animations.
-- [ ] **Studio as a tool**: a `dotnet tool` (`cyberquest-studio`) and a Player that can be published as a single
+- [ ] **Studio as a tool**: a `dotnet tool` (`questsharp-studio`) and a Player that can be published as a single
   executable.
 - [ ] **Observable game state** in the Studio: edit flags and inventory during Play, step through the hooks.
 - [ ] **Publishing** the package to a non-local feed, (`QBSharp.Core` and `RalfAI.*` are on the public feed).

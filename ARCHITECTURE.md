@@ -1,6 +1,6 @@
 # Architecture
 
-CyberQuest separates three things: **the world** (data and rules, in QBSharp, inside a story's folder), **the engine**
+QuestSharp separates three things: **the world** (data and rules, in QBSharp, inside a story's folder), **the engine**
 (a .NET library that runs the story) and **the presentation** (Blazor + canvas, in the browser). The engine knows
 nothing about the web, and the UI knows nothing about any particular story.
 
@@ -8,15 +8,15 @@ nothing about the web, and the UI knows nothing about any particular story.
 
 ```text
                  ┌────────────────────┐   ┌────────────────────┐
-   applications  │  CyberQuest.Player │   │  CyberQuest.Studio │   (net11, Blazor Server)
+   applications  │  QuestSharp.Player │   │  QuestSharp.Studio │   (net11, Blazor Server)
                  └─────────┬──────────┘   └─────────┬──────────┘
                            └──────────┬─────────────┘
                               ┌───────▼───────┐
-   presentation               │ CyberQuest.UI │  GameView, ScenePreview, JS renderer, Tailwind,
+   presentation               │ QuestSharp.UI │  GameView, ScenePreview, JS renderer, Tailwind,
                               └───────┬───────┘  StoryCatalog, GameSessionFactory, asset endpoint
                               ┌───────▼────────┐
-   engine (NuGet)             │ CyberQuest     │  Story · Scripting · Play · Parsing        (net11)
-                              │ .Engine        │
+   adventure (NuGet)          │ QuestSharp     │  Story · Scripting · Play · Parsing        (net11)
+                              │ .Adventure     │
                               └───┬────────┬───┘
                       ┌───────────▼──┐  ┌──▼───────────────────┐
    external           │ QBSharp.Core │  │ RalfAI.Abstractions  │  (IDecisionClient)
@@ -24,7 +24,7 @@ nothing about the web, and the UI knows nothing about any particular story.
 ```
 
 - Every project targets `net11.0`. On a machine that has `D:\Dev\BuildArtifacts`, the build output goes to
-  `D:\Dev\BuildArtifacts\CyberQuest` (see `Directory.Build.props`); the tests receive the repository root from the build.
+  `D:\Dev\BuildArtifacts\QuestSharp` (see `Directory.Build.props`); the tests receive the repository root from the build.
 - **UI** is the only place that knows `RalfAI.Providers` (to build the Foundry client): the engine depends only on the
   `IDecisionClient` abstraction, so whoever uses the package chooses their own provider.
 - Player and Studio have little code of their own: everything both need lives in the UI.
@@ -139,7 +139,7 @@ after every turn.
 
 ## The retro looks
 
-`CyberQuest.Retro` turns a `SceneSnapshot` into what a VGA or EGA card would hold, using the Screen9 engine as the
+`QuestSharp.Retro` turns a `SceneSnapshot` into what a VGA or EGA card would hold, using the Screen9 engine as the
 "video card". It is a second renderer for the same snapshot: stories, hooks, languages and parsers do not know it exists.
 
 ```text
@@ -240,7 +240,7 @@ Play room / Play game ─► GameSession.StartAsync(overlay, GameStartOptions{Ro
 
 ## NuGet package
 
-`CyberQuest.Engine` (`0.1.0-net11-preview.1`) is packed with `ops/pack.ps1` into the local feed. It depends on `QBSharp.Core`
+`QuestSharp.Adventure` (`0.1.0-net11-preview.1`) is packed with `ops/pack.ps1` into the local feed. It depends on `QBSharp.Core`
 (a preview, which is why the version is a prerelease) and `RalfAI.Abstractions`. A consumer (verified with a console app
 outside the repository) needs only the feed and a `PackageReference`; the example is in the package README.
 

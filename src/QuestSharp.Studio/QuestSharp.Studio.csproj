@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>questsharp-marcosoft</UserSecretsId>
+    <AssemblyName>QuestSharp.Studio</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QuestSharp.UI\QuestSharp.UI.csproj" />
+    <ProjectReference Include="..\QuestSharp.Platform.Web\QuestSharp.Platform.Web.csproj" />
+  </ItemGroup>
+
+</Project>

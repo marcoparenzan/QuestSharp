@@ -12,8 +12,8 @@
 ## Running
 
 ```powershell
-dotnet run --project src/CyberQuest.Player    # http://localhost:5100  (plays the configured story)
-dotnet run --project src/CyberQuest.Studio    # http://localhost:5200  (editor)
+dotnet run --project src/QuestSharp.Player    # http://localhost:5100  (plays the configured story)
+dotnet run --project src/QuestSharp.Studio    # http://localhost:5200  (editor)
 dotnet test                                   # engine tests
 ```
 
@@ -23,7 +23,7 @@ are not served and the page appears unstyled.
 
 ## Configuration
 
-Section `CyberQuest` (appsettings or user-secrets):
+Section `QuestSharp` (appsettings or user-secrets):
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -36,9 +36,9 @@ Section `CyberQuest` (appsettings or user-secrets):
 There are two ways to use Microsoft-Decision-1:
 
 ```powershell
-cd src/CyberQuest.Player
+cd src/QuestSharp.Player
 # 1) point to Ralf's config.json (recommended: no key is copied)
-dotnet user-secrets set "CyberQuest:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
+dotnet user-secrets set "QuestSharp:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
 # 2) or set the three keys directly
 dotnet user-secrets set "AzureAIFoundry:Endpoint" "https://<resource>.services.ai.azure.com/api/projects/<project>"
 dotnet user-secrets set "AzureAIFoundry:ApiKey" "..."
@@ -77,7 +77,7 @@ stories/my-story/
   assets/sprites/*.png sprites with a transparent background
 ```
 
-The folder name is the story's name (it shows up in the Studio's selector and in `CyberQuest:Story`).
+The folder name is the story's name (it shows up in the Studio's selector and in `QuestSharp:Story`).
 
 ### `story.bas`
 
@@ -266,19 +266,19 @@ Play is disabled while the story has errors.
 ## Using the engine as a NuGet package
 
 ```powershell
-.\ops\pack.ps1            # runs the tests and publishes CyberQuest.Engine into the local feed
+.\ops\pack.ps1            # runs the tests and publishes QuestSharp.Adventure into the local feed
 ```
 
 In another project (with `D:\Dev\NuGetLocalFeed` among the NuGet sources):
 
 ```xml
-<PackageReference Include="CyberQuest.Engine" Version="0.1.0-net11-preview.1" />
+<PackageReference Include="QuestSharp.Adventure" Version="0.1.0-net11-preview.1" />
 ```
 
 ```csharp
-using CyberQuest.Engine.Parsing;
-using CyberQuest.Engine.Play;
-using CyberQuest.Engine.Story;
+using QuestSharp.Adventure.Parsing;
+using QuestSharp.Adventure.Play;
+using QuestSharp.Adventure.Story;
 
 var source = new DirectoryStorySource(@"stories\ep01-ghost-in-the-grid");
 await using var game = await GameSession.StartAsync(source, new LocalParser());
@@ -305,9 +305,9 @@ The prompts for the backgrounds and sprites (style, palette, composition, coordi
 |---|---|
 | Unstyled page, an "error" box at the top | The app is not running in Development: use `dotnet run` (or `ASPNETCORE_ENVIRONMENT=Development`). |
 | The Player shows "Could not load the story" | The message gives the file, line and column of the error; open it in the Studio. |
-| `Parser: local` even with credentials | `CyberQuest:RalfConfigFile` or `AzureAIFoundry:*` were not read, or the model was unsure: check the log (`Decision parser unavailable or unsure`). |
+| `Parser: local` even with credentials | `QuestSharp:RalfConfigFile` or `AzureAIFoundry:*` were not read, or the model was unsure: check the log (`Decision parser unavailable or unsure`). |
 | Empty editor in the Studio | Monaco did not load from the CDN (offline): the network is needed. |
-| Missing Tailwind styles after adding classes | `cd src/CyberQuest.UI; npm install; npm run build:css` (or a normal build with `node_modules` present). |
+| Missing Tailwind styles after adding classes | `cd src/QuestSharp.UI; npm install; npm run build:css` (or a normal build with `node_modules` present). |
 | The build does not copy the exe ("in use") | A Player/Studio instance is running: close it. |
 
 ## Platform rooms
