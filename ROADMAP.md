@@ -26,8 +26,8 @@ order of priority, not of date.
 ## Playable rooms (0.2)
 
 A room becomes a game of its own kind; the first one is a fixed-screen platform room in the spirit of *Impossible
-Mission* (original art), with terminals where the player writes programs. The design discussion is in
-[docs/conversazione.md](docs/conversazione.md) (Italian; "Q#" there means QBSharp).
+Mission* (original art), with terminals where the player writes programs. The direction is described in
+[docs/DESIGN.md](docs/DESIGN.md).
 
 - [x] **Platform room**: movement and jumping, patrolling robots, furniture to search, running in the browser.
 - [x] **Terminal**: a QBSharp program written by the player stops robots and opens doors.

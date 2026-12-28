@@ -47,7 +47,7 @@ Known things, limits and questions still unanswered. Each one says what happens 
 |---|---|---|
 | P1 | Typed commands use a small rule-based parser (English and Italian), not Decision-1. | Needs a server endpoint: the key must not reach the browser. |
 | P2 | No save and load: reloading the page restarts the game. | |
-| P3 | Art is drawn by `platform.js`; images, sound and video of the design conversation are not supported. | |
+| P3 | Art is drawn by `platform.js`; images, sound and video listed in docs/DESIGN.md are not supported. | |
 | P4 | The designer does not edit translations, delete rooms or create games, and its canvas is a fixed 960 pixels. | |
 | P5 | Rewriting a YAML file from the designer loses its comments (untouched files keep them). | |
 | P6 | The client is not trimmed, so the first load downloads more than needed. `dotnet publish` has not been tried. | |

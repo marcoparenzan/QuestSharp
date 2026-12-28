@@ -12,7 +12,7 @@ The first game made with it is **CyberQuest**, a cyberpunk adventure (Neuromance
 </p>
 
 Read the [architecture](ARCHITECTURE.md), the [usage guide](USAGE.md), the [roadmap](ROADMAP.md) and the
-[open points](OPENPOINTS.md).
+[open points](OPENPOINTS.md). The direction is in the [design notes](docs/DESIGN.md).
 
 ## Two kinds of game
 
