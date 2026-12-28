@@ -1,25 +1,36 @@
 # Usage
 
-## Requirements
+## Installation
 
-- **.NET 11 SDK** (every project targets `net11.0`).
-- The public feed `https://nuget.marcoparenzan.com/v3/index.json` for `QBSharp.Core 0.7.0-net11-preview.3`, `RalfAI.Abstractions 1.0.2-net11-preview.1.1`,
-  `RalfAI.Providers 1.0.6-net11-preview.1.1` and `Screen9 1.0.0.1` (already set in [nuget.config](nuget.config)).
-- Node.js **only** to regenerate Tailwind's CSS (the generated file is in the repository, so it is not needed to build
-  and play).
-- A network connection for the **Studio**: Monaco is loaded from the jsDelivr CDN.
+1. Install the **.NET 11 SDK** (every project targets `net11.0`).
+2. Clone the repository and build it. The packages that are not on nuget.org (`QBSharp.Core`, `RalfAI.*`, `Screen9`)
+   come from `https://nuget.marcoparenzan.com/v3/index.json`, already set in [nuget.config](nuget.config).
+
+```powershell
+git clone https://github.com/marcoparenzan/QuestSharp
+cd QuestSharp
+dotnet test QuestSharp.slnx
+```
+
+Node.js is needed **only** to regenerate Tailwind's CSS (the generated file is in the repository). The **Studio** needs
+a network connection: Monaco is loaded from the jsDelivr CDN.
 
 ## Running
 
 ```powershell
-dotnet run --project src/QuestSharp.Player    # http://localhost:5100  (plays the configured story)
-dotnet run --project src/QuestSharp.Studio    # http://localhost:5200  (editor)
-dotnet test                                   # engine tests
+dotnet run --project src/QuestSharp.Player    # http://localhost:5100
+dotnet run --project src/QuestSharp.Studio    # http://localhost:5200
 ```
 
-`dotnet run` uses the `launchSettings.json` files (**Development** environment, ports 5100 and 5200). If you start the
-binary by hand, set `ASPNETCORE_ENVIRONMENT=Development`: outside Development the libraries' assets (`_content/...`)
-are not served and the page appears unstyled.
+`dotnet run` uses the `launchSettings.json` files (**Development** environment). If you start a binary by hand, set
+`ASPNETCORE_ENVIRONMENT=Development`: outside Development the libraries' assets (`_content/...`) are not served and the
+page appears unstyled.
+
+| Player address | What you get |
+|---|---|
+| `/` | the list of games, each also in Italian |
+| `/play/<game>` | that game; `?lang=it` and `?gfx=vga` (or `ega`, `hd`) change language and look |
+| `/platform`, `/platform/<game>` | older addresses of the same page |
 
 ## Configuration
 
@@ -27,11 +38,11 @@ Section `QuestSharp` (appsettings or user-secrets):
 
 | Key | Meaning | Default |
 |---|---|---|
-| `StoriesRoot` | folder that contains the stories (one sub-folder each, with `story.bas`) | the first `stories` folder found going up from the app |
-| `Story` | the story the Player opens | the first one found (the Player is set to `ep01-ghost-in-the-grid`) |
+| `GamesRoot` | folder that contains the games (one sub-folder each, with `game.yaml`) | the first `games` folder found going up from the app |
+| `Game` | the game served at `/platform` | the first one found |
 | `RalfConfigFile` | path of a Ralf `config.json`: **only** its `AzureAIFoundry` group is read | — |
-| `Graphics` | look of the scenes: `hd`, `vga` (256 colours, mode 13) or `ega` (16 colours, mode 7); the Player also accepts `?gfx=vga` in the URL | `hd` |
-| `Language` | language of the texts and of what the player types: `en`, `it`, or any code with a `lang/<code>.bas` in the story (the Player also accepts `?lang=it` in the URL) | `en` |
+| `Graphics` | look of the scenes: `hd`, `vga` (256 colours, mode 13) or `ega` (16 colours, mode 7) | `hd` |
+| `Language` | language of the texts and of what the player types: `en`, `it`, or any code the game translates | `en` |
 
 There are two ways to use Microsoft-Decision-1:
 
@@ -46,38 +57,97 @@ dotnet user-secrets set "AzureAIFoundry:DecisionModelId" "Decision-1"     # opti
 ```
 
 Player and Studio share the same `UserSecretsId`. With none of the above the game works with the **local parser**.
-The Player header shows `Parser: Microsoft-Decision-1` or `Parser: local` after every command.
+The key stays on the server: the browser asks the Player, which asks the model (`POST /decide`, **without
+authentication**: run the Player only for yourself).
 
 ## Playing
 
-You type as you would speak; the parser understands free-form English (and, through Decision-1, other languages):
+In every room you can type commands; the inventory and the flags follow you from room to room.
+
+**Scene rooms.** Type as you would speak; the parser understands free-form English (and, through Decision-1, other
+languages):
 
 ```text
 take a look at the jacket            grab the computer from the table       take the chip
 go through the door                  talk to the guy who sells stuff        buy the program that breaks ICE
-give the money to the bartender      enter the net                          throw the program at the sphinx
 ```
 
-Canonical verbs (what the parser produces): `look`, `examine`, `go`, `take`, `drop`, `use`, `talk`, `give`, `buy`,
-`jack_in`, `jack_out`, `inventory`, `help`, `unknown`. `help` shows the hints. The local fallback parser knows English
-plus the vocabulary of the game language (Italian is built in; see [Translating a story](#translating-a-story)).
+Canonical verbs: `look`, `examine`, `go`, `take`, `drop`, `use`, `talk`, `give`, `buy`, `jack_in`, `jack_out`,
+`inventory`, `help`, `unknown`. The local parser knows English plus the vocabulary of the game language.
+
+**Platform rooms.**
+
+| Input | Effect |
+|---|---|
+| ← → (or A, D) | walk |
+| Space, ↑ (or W) | jump; platforms can be jumped through from below |
+| E | use what is within reach: search furniture, use a device, go through a door |
+| Click | walk along the same surface, or act on a thing; a verb button chooses the action first |
+| Typed commands | `examine`, `search`, `use`, `open`, `walk` + a name or id; `inventory`, `help` (in Italian: `esamina`, `cerca`, `usa`, `apri`...) |
+
+Examining works from anywhere. Anything else needs the player to be there: on the same surface they walk to it,
+otherwise "You are too far".
+
+The end of a game shows the final screen, with the time played, the moves, how many times a robot caught you and
+*Play again*.
+
+### Programming a terminal
+
+A terminal opens a console with line numbers. Write QBSharp and press Ctrl+Enter (Esc closes). The game is reached
+through `Room`, which sees only the robots and doors the terminal controls. There is no `Print`: to look at a value
+use `Debug(value)`, which shows `> value` under the editor; errors give the line number.
+
+```vb
+Room.Robot("sentry1").Stop()          ' also Start(), X, Direction, Running
+Dim total = 0
+Dim i = 0                             ' declare the loop variable
+For i = 1 To 10
+    total = total + i * i
+Next
+Room.Door("vault").Unlock(total)      ' also Open(), Close(), IsOpen
+Debug(total)                          ' shows > 385
+Room.Say("Done: " & total)            ' Room.Has("item") tests the inventory
+```
+
+A program has a limit of 200,000 steps, so an endless loop ends with an error.
 
 ---
 
-## Writing a story
+## Writing a game
 
 ### The folder
 
 ```text
-stories/my-story/
-  story.bas            required: the entry point
-  items.bas            (optional, the name is free) items and characters
-  rooms/room.bas       one room per file
-  assets/scenes/*.png  16:10 backgrounds
-  assets/sprites/*.png sprites with a transparent background
+games/my-game/
+  game.yaml                title, intro, start (id of the first room)
+  story.bas                needed when there are scene rooms
+  rooms/<id>/room.yaml     type: scene | platform (platform when omitted)
+  rooms/<id>/room.bas      a scene room, or the hooks of a platform room
+  lang/it.yaml, it.bas     translations
+  assets/scenes/*.png      16:10 backgrounds
+  assets/sprites/*.png     sprites with a transparent background
 ```
 
-The folder name is the story's name (it shows up in the Studio's selector and in `QuestSharp:Story`).
+The folder name is the game's name (it shows up in the Studio's selector and in the Player's URL).
+
+`game.yaml`:
+
+```yaml
+title: The Crossing
+intro: A way up to the roof.
+start: hall
+```
+
+### Exits from one type to the other
+
+An exit names a room id, whatever its type: in a scene room `r.Exit("east", "shaft")`, in a platform room a door with
+`to: roof`. An item taken in a scene room can be what a terminal `requires`; a flag set with `g.SetFlag` is read with
+`Room.Flag`. `games/crossing` is the smallest example.
+
+### Scene rooms
+
+`rooms/<id>/room.yaml` contains `type: scene`; everything else is QBSharp. `story.bas` imports each scene room, and
+declares the items and the characters.
 
 ### `story.bas`
 
@@ -88,8 +158,8 @@ Story.Start = "apartment"                       ' id of the start room
 Story.PlayerSprite = "sprites/kai.png"          ' path relative to assets/
 
 Import "items" As Items                         ' runs items.bas
-Import "rooms/apartment" As apartment           ' the alias MUST be the room id
-Import "rooms/street" As street
+Import "rooms/apartment/room" As apartment          ' the alias MUST be the room id
+Import "rooms/street/room" As street
 
 ' rules valid everywhere (optional)
 Function OnVerb(g, verb, obj, target) As Boolean
@@ -167,7 +237,7 @@ End Function
 ```
 
 `verb` is one of the canonical verbs; `obj` and `target` are entity **ids** (or `""`); for `go`, `obj` is the
-direction. For `give`, the object and the recipient may arrive swapped, so check both (see `rooms/club.bas`).
+direction. For `give`, the object and the recipient may arrive swapped, so check both (see `rooms/club/room.bas` in Ghost in the Grid).
 
 **`Game`** (the `g` parameter): `Say(text)`, `Room`, `Previous`, `Moves`, `Has(id)` (inventory), `InRoom(id)`,
 `Flag(n)`, `SetFlag(n)`, `ClearFlag(n)`, `Give(id)` (into the inventory, from anywhere), `Remove(id)` (out of the
@@ -199,14 +269,26 @@ QBSharp has VB syntax but is not VB.NET (full specification: `docs/qbsharp/SPEC.
 
 ---
 
-## Translating a story
+### Platform rooms
 
-The **logic stays English** (ids, verbs, flags, hooks, and the text you write in the scripts); a language only changes
+`rooms/<id>/room.yaml` describes the room: `name`, `description`, `spawn`, `platforms`, `robots`, `furniture`,
+`devices`, `doors`. The screen is 960 x 600; `x`, `y` are where a thing stands (bottom centre). A jump reaches about
+100 pixels, so put platforms about 90 apart. A door leads to a room id or to `exit` (the game is won); `code` makes it
+need `Unlock(code)`. A device of kind `terminal` opens the console (`controls`, `pausesWorld`, `program`, `requires`);
+any other kind calls `OnUse`. The optional `room.bas` can declare `Function OnEnter(room)` and
+`Function OnUse(room, id)`. The same model can be built in C# with `PlatformRoomBuilder`.
+
+---
+
+## Translating a game
+
+The file name is the language code. The **logic stays English** (ids, verbs, flags, hooks, and the text you write in the scripts); a language only changes
 what the player reads and types. Texts are keyed by their **English source text**, gettext style, so scripts are
 written once and never change per language.
 
 ```text
-stories/my-story/lang/it.bas          one file per language, the file name is the language code
+games/my-game/lang/it.bas    texts of the scene rooms, plus the words the player types
+games/my-game/lang/it.yaml   "English text": "translation" (platform rooms, game.yaml; scenes read it too)
 ```
 
 ```vb
@@ -224,7 +306,7 @@ Lang.Preposition("su, contro")                                  ' words that int
 
 - **What is translated**: the story intro, room titles and descriptions, entity names and descriptions, everything a
   hook says with `g.Say` / `g.Win` / `g.Lose`, and the engine's own messages ("You don't see anything like that.",
-  "Exits:", direction words...). English and Italian engine messages are built in; a story can override any of them
+  "Exits:", direction words...). English and Italian engine messages are built in; a game can override any of them
   with a `Lang.Add` of the same English text.
 - **Placeholders**: `g.Say("You found {0} credits.", 500)` fills `{0}` *after* translating, so each language orders
   the sentence as it needs. Texts without arguments are never formatted, so a literal `{` is safe.
@@ -234,45 +316,46 @@ Lang.Preposition("su, contro")                                  ' words that int
   translated in "Exits:".
 - **Checking**: the Studio's **Check** (and `StoryRuntime.CheckAsync`) loads every `lang/<code>.bas`, reports script
   errors in that file, and gives a **warning `CQ0100`** for each declared text with no translation (intro, titles,
-  descriptions, names). Texts spoken by hooks are only known at run time: the Studio's Play panel lists the
-  **untranslated texts it saw** in the selected language, and `GameSession.Loc.Missing` has the same list.
+  descriptions, names). Texts spoken by hooks are only known at run time: `GameSession.Loc.Missing` lists the ones
+  seen without a translation.
 - **Unknown codes**: a language with no file (and no built-in pack) plays with the English texts and the English parser.
 
 ---
 
 ## The Studio
 
-<p align="center"><img src="docs/images/studio-play.png" alt="The Studio with Play room" width="80%"></p>
+One editor for every game. It works on a copy of the game's text files: nothing is written until **Save all**, and the
+**Play** buttons use the copy, saved or not.
 
-1. Pick a **story** from the menu at the top, the **language** to play in, and the **look** of the scene (HD, VGA 256 colours, EGA 16 colours: it applies to the scene preview and to Play) (the list is `en`, the built-in languages and every `lang/<code>.bas` of the story).
-2. On the left: the **scenes** (a thumbnail per room: click = select and open `rooms/<id>.bas`), the **file tree**
-   (folders that open and close, the open file stays highlighted, ● on modified files; a click on a script opens it in
-   the editor, on an image shows its preview) and the **new room (id)** field (creates the file from a template and
-   adds the `Import` to `story.bas`).
-3. In the centre the **Monaco editor** with QBSharp colours, API completion (`Story.`, `Game.`/`g.`, builders, hooks)
-   and **live diagnostics**: errors and warnings underlined, listed at the bottom (click = go to the line). `Ctrl+S`
-   saves the file, *Save all* saves everything. The ● dot marks unsaved files. *Check* re-runs the verification on
-   demand.
-4. On the right the **scene preview** with checkboxes for items in the room, items in the inventory and flags (derived
-   from the room's conditions), so you see every background and sprite variant.
-5. **▶ Play room** starts a game from that room with the preview's inventory and flags (no intro); **▶▶ Play game**
-   starts from the beginning. Both play **what is in the editor, even unsaved**. *Restart* repeats the last start.
-   The panel shows the current room, flags and inventory.
+1. Pick the **game** at the top, then the **language** and the **look** used by the preview and by Play.
+2. On the left, the **rooms** with their type. Click one to edit it. To add a room, type an id, choose `platform` or
+   `scene` and press **+**: a platform room gets a floor and a door back, a scene room gets a template and its `Import`
+   in `story.bas`. Below, the **files** of the game (● marks unsaved ones).
+3. **Design** depends on the type of the room.
+   - *Scene room*: the preview, with checkboxes for the items in the room, the inventory and the flags the room uses.
+   - *Platform room*: the designer. Add platforms, robots, furniture, terminals, gadgets and doors, drag them, edit
+     them in the right panel. Things snap to a 10-pixel grid and stand on the platform below; a platform carries what
+     is on it. A room file rewritten by the designer loses its comments.
+4. **Code**: Monaco with QBSharp colours, completion and diagnostics. `Ctrl+S` saves. **Check** verifies the whole game;
+   click a problem to go to its line.
+5. **Play room** starts from the selected room, with the items the game could have given by then; **Play game** starts
+   from the beginning. Play is disabled while the game has errors.
 
-Play is disabled while the story has errors.
+The game cannot be changed while there are unsaved files. Creating a game and deleting a room are done by hand in the
+folder.
 
 ---
 
-## Using the engine as a NuGet package
+## Using the scene engine as a NuGet package
 
 ```powershell
-.\ops\pack.ps1            # runs the tests and publishes QuestSharp.Adventure into the local feed
+.\ops\pack.ps1            # runs the tests and packs QuestSharp.Core and QuestSharp.Adventure into the local feed
 ```
 
 In another project (with `D:\Dev\NuGetLocalFeed` among the NuGet sources):
 
 ```xml
-<PackageReference Include="QuestSharp.Adventure" Version="0.1.0-net11-preview.1" />
+<PackageReference Include="QuestSharp.Adventure" Version="0.1.0-net11-preview.2" />
 ```
 
 ```csharp
@@ -280,7 +363,7 @@ using QuestSharp.Adventure.Parsing;
 using QuestSharp.Adventure.Play;
 using QuestSharp.Adventure.Story;
 
-var source = new DirectoryStorySource(@"stories\ep01-ghost-in-the-grid");
+var source = new DirectoryStorySource(@"games\ghost-in-the-grid");
 await using var game = await GameSession.StartAsync(source, new LocalParser());
 
 foreach (var line in game.StartLines) Console.WriteLine(line);
@@ -289,14 +372,15 @@ foreach (var line in turn.Lines) Console.WriteLine(line);
 Console.WriteLine(game.Scene.Background);            // what to draw
 ```
 
-With Decision-1: `new FallbackParser(new DecisionParser(client), new LocalParser())`, where `client` is an
-`IDecisionClient` (`RalfAI.Providers`: `DecisionClientFactory.CreateFromConfigFile(...)`). To validate a story without
-playing it: `await StoryRuntime.CheckAsync(source)` returns the diagnostics (empty = a sound story).
+The package plays scene rooms only; `QuestGame` (both room types) is not packaged. With Decision-1:
+`new FallbackParser(new DecisionParser(client), new LocalParser())`, where `client` is an `IDecisionClient`
+(`RalfAI.Providers`: `DecisionClientFactory.CreateFromConfigFile(...)`). To validate a story without playing it:
+`await StoryRuntime.CheckAsync(source)` returns the diagnostics (empty = a sound story).
 
 ## Generating the artwork
 
 The prompts for the backgrounds and sprites (style, palette, composition, coordinates) are in
-[docs/scene-prompts.md](docs/scene-prompts.md). The images go in the story's `assets/scenes` (16:10) and
+[docs/scene-prompts.md](docs/scene-prompts.md). The images go in the game's `assets/scenes` (16:10) and
 `assets/sprites` (transparent PNGs); positions are tuned in the `.bas`, without touching code.
 
 ## Troubleshooting
@@ -304,72 +388,8 @@ The prompts for the backgrounds and sprites (style, palette, composition, coordi
 | Symptom | Cause and remedy |
 |---|---|
 | Unstyled page, an "error" box at the top | The app is not running in Development: use `dotnet run` (or `ASPNETCORE_ENVIRONMENT=Development`). |
-| The Player shows "Could not load the story" | The message gives the file, line and column of the error; open it in the Studio. |
-| `Parser: local` even with credentials | `QuestSharp:RalfConfigFile` or `AzureAIFoundry:*` were not read, or the model was unsure: check the log (`Decision parser unavailable or unsure`). |
+| The Player shows "Cannot load the game" or an error on start | The message names the problem; open the game in the Studio and press **Check**. |
+| `Parser: local` even with credentials | `QuestSharp:RalfConfigFile` or `AzureAIFoundry:*` were not read, or the model was unsure: check the log. |
 | Empty editor in the Studio | Monaco did not load from the CDN (offline): the network is needed. |
 | Missing Tailwind styles after adding classes | `cd src/QuestSharp.UI; npm install; npm run build:css` (or a normal build with `node_modules` present). |
 | The build does not copy the exe ("in use") | A Player/Studio instance is running: close it. |
-
-## Platform rooms
-
-Run the Player and open `http://localhost:5100/platform` (first game found) or `/platform/station?lang=it`.
-
-| Input | Effect |
-|---|---|
-| ← → (or A, D) | walk |
-| Space, ↑ (or W) | jump; platforms can be jumped through from below |
-| E | use what is within reach: search furniture, use a device, go through a door |
-| Click | walk along the same surface, or act on a thing; a verb button chooses the action first |
-| Typed commands | `examine`, `search`, `use`, `open`, `walk` + a name or id; `inventory`, `help` (in Italian: `esamina`, `cerca`, `usa`, `apri`...) |
-
-Examining works from anywhere. Anything else needs the player to be there: on the same surface they walk to it,
-otherwise "You are too far".
-
-Leaving through the exit shows the final screen, with the time played, how many times a robot caught you and
-*Play again*.
-
-### Programming a terminal
-
-A terminal opens a console with line numbers. Write QBSharp and press Ctrl+Enter (Esc closes). The game is reached
-through `Room`, which sees only the robots and doors the terminal controls. There is no `Print`: to look at a value
-use `Debug(value)`, which shows `> value` under the editor; errors give the line number.
-
-```vb
-Room.Robot("sentry1").Stop()          ' also Start(), X, Direction, Running
-Dim total = 0
-Dim i = 0                             ' declare the loop variable
-For i = 1 To 10
-    total = total + i * i
-Next
-Room.Door("vault").Unlock(total)      ' also Open(), Close(), IsOpen
-Debug(total)                          ' shows > 385
-Room.Say("Done: " & total)            ' Room.Has("item") tests the inventory
-```
-
-A program has a limit of 200,000 steps, so an endless loop ends with an error.
-
-### The game folder
-
-```text
-games/station/
-  game.yaml              title, intro, start (room id)
-  lang/it.yaml           "English text": "translation"
-  rooms/lab/room.yaml    name, description, spawn, platforms, robots, furniture, devices, doors
-  rooms/lab/room.bas     optional: Function OnEnter(room), Function OnUse(room, id)
-```
-
-The screen is 960 x 600; `x`, `y` are where a thing stands (bottom centre). A jump reaches about 100 pixels, so put
-platforms about 90 apart. A door leads to a room id or to `exit` (the game is won); `code` makes it need `Unlock(code)`.
-A device of kind `terminal` opens the console (`controls`, `pausesWorld`, `program`, `requires`); any other kind calls
-`OnUse`. The same model can be built in C# with `PlatformRoomBuilder`.
-
-### Designing rooms in the Studio
-
-Run the Studio and follow **Platform rooms** (`http://localhost:5200/platform`):
-
-1. Choose the game and the room, or type an id and **Add room** (it gets a floor and a door back).
-2. **Design**: add platforms, robots, furniture, terminals, gadgets and doors; drag them; edit them in the right panel.
-   Things snap to a 10-pixel grid and stand on the platform below; a platform carries what is on it.
-3. **Yaml** and **Script** edit the same room as text.
-4. **Play** starts in the selected room with every item of the game, using what is on screen, saved or not.
-5. **Save** writes only the files that changed. A rewritten YAML file loses its comments.

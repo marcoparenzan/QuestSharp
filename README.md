@@ -1,66 +1,81 @@
 # QuestSharp
 
-An **engine for quest games**, with an editor, in two flavours: illustrated text adventures in the Sierra style
-(Space Quest, King's Quest) and playable platform rooms. Behaviour is written in **QBSharp**, the natural-language
-parser is **Microsoft-Decision-1** (through RalfAI), and everything is drawn in the browser on a canvas.
-
-The first game made with it is **CyberQuest**, a cyberpunk adventure (Neuromancer, Cyberpunk 2077) in `stories/`.
+An **engine for quest games**, with an editor. A game is a set of rooms, and each room is one of two types:
+an illustrated **scene** played with typed commands (in the Sierra style of Space Quest and King's Quest) or a playable
+**platform** room with robots, furniture and programmable terminals. Inventory and flags are common, and an exit can
+lead from one type to the other. Behaviour is written in **QBSharp**, the parser of the scenes is
+**Microsoft-Decision-1** (through RalfAI), and everything is drawn on a canvas in the browser.
 
 <p align="center">
   <img src="docs/images/player.png" alt="The Player: a full-screen scene with the chat overlaid" width="48%">
-  <img src="docs/images/studio-editor.png" alt="The Studio: scenes, Monaco editor with QBSharp, preview" width="48%">
+  <img src="docs/images/studio-editor.png" alt="The Studio: the list of rooms, the files and the code editor" width="48%">
 </p>
 
-Read the [architecture](ARCHITECTURE.md), the [usage guide](USAGE.md), the [roadmap](ROADMAP.md) and the
+Read the [usage guide](USAGE.md), the [architecture](ARCHITECTURE.md), the [roadmap](ROADMAP.md) and the
 [open points](OPENPOINTS.md). The direction is in the [design notes](docs/DESIGN.md).
 
-## Two kinds of game
+## Quick start
 
-| | Stories (`stories/`) | Platform rooms (`games/`) |
+You need the .NET 11 SDK. `QBSharp.Core`, `RalfAI.*` and `Screen9` are restored from the public feed
+`https://nuget.marcoparenzan.com/v3/index.json` (already set in [nuget.config](nuget.config)).
+
+```powershell
+dotnet test QuestSharp.slnx
+dotnet run --project src/QuestSharp.Player    # http://localhost:5100  the list of games
+dotnet run --project src/QuestSharp.Studio    # http://localhost:5200  the editor
+```
+
+Without credentials the scenes use the local rule-based parser. For Microsoft-Decision-1:
+
+```powershell
+cd src/QuestSharp.Player
+dotnet user-secrets set "QuestSharp:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
+```
+
+(Player and Studio share the same secrets.) Details in [USAGE.md](USAGE.md).
+
+## The games in the repository
+
+| Folder | Rooms | What it is |
 |---|---|---|
-| A room is | an illustrated scene played with typed commands | a fixed screen to move and jump in, with robots, furniture and terminals |
-| Written in | QBSharp | YAML for the layout, QBSharp for behaviour |
-| The player programs | no | yes: QBSharp on the terminals |
-| Runs | on the server | in the browser (WebAssembly), at `/platform` |
-
-The two are separate for now. See [USAGE.md](USAGE.md#platform-rooms).
+| `games/ghost-in-the-grid` | 4 scenes | A cyberpunk text adventure, with an Italian translation. |
+| `games/station` | 2 platform rooms | A space station: avoid the robots, program the terminals. |
+| `games/crossing` | 2 scenes, 1 platform room | A short example that goes from one type to the other. |
 
 ## The parts
 
-| Part | Project | What it does |
-|---|---|---|
-| **Adventure** | `src/QuestSharp.Adventure` | Library (NuGet `QuestSharp.Adventure`): loads a QBSharp story, plays the commands, computes the scenes, holds the parsers. No dependency on web or UI. |
-| **Retro** | `src/QuestSharp.Retro` | The retro looks: draws a scene on a [Screen9](https://github.com/marcoparenzan/Screen9) card as **VGA 256 colours** (mode 13) or **EGA 16 colours** (mode 7), with palette cycling for the rain. |
-| **UI** | `src/QuestSharp.UI` | Shared Razor class library: the `GameView` component (full-screen scene + chat), `ScenePreview`, a data-driven JavaScript renderer, Tailwind CSS, services and asset endpoints. |
-| **Platform** | `src/QuestSharp.Platform` | Platform rooms: model (YAML and fluent API), simulation, commands, QBSharp terminals, designer operations. |
-| **Platform.Web** | `src/QuestSharp.Platform.Web` | The canvas view of a platform room, used in the browser and by the Studio. |
-| **Player.Client** | `src/QuestSharp.Player.Client` | The WebAssembly part of the Player: the `/platform` page. |
-| **Player** | `src/QuestSharp.Player` | The runtime: a Blazor Server app that plays a story. |
-| **Studio** | `src/QuestSharp.Studio` | The editor: scene browser, Monaco for QBSharp code with live diagnostics, scene preview, *Play room* and *Play game*. |
-| **Stories** | `stories/` | One folder per story. The first episode is `ep01-ghost-in-the-grid`. |
-| **Tests** | `tests/` | 84 tests: the story and the platform game played to the end, parsers, translations, diagnostics, scenes, retro renderers, designer operations. |
+| Project | What it does |
+|---|---|
+| `src/QuestSharp.Core` | What every room type shares: the game folder, `game.yaml`, inventory and flags. |
+| `src/QuestSharp.Adventure` | Scene rooms: loads the QBSharp story, plays the commands, computes the scenes, holds the parsers. |
+| `src/QuestSharp.Platform` | Platform rooms: model (YAML and fluent API), simulation, commands, QBSharp terminals, designer operations. |
+| `src/QuestSharp.Runtime` | `QuestGame`: one play-through of a whole game, across both room types. |
+| `src/QuestSharp.Web` | The Blazor views of a running game and the JavaScript renderers. |
+| `src/QuestSharp.Retro` | The VGA 256 colours and EGA 16 colours looks of the scenes, on [Screen9](https://github.com/marcoparenzan/Screen9). |
+| `src/QuestSharp.UI` | What the two applications share on the server: services, game endpoints, Tailwind CSS. |
+| `src/QuestSharp.Player`, `src/QuestSharp.Player.Client` | The Player: the game runs in the browser (WebAssembly). |
+| `src/QuestSharp.Studio` | The editor: rooms, scene preview, platform designer, code with diagnostics, Play. |
+| `tests/` | The games played to the end, parsers, translations, diagnostics, retro renderers, designer operations. |
+
+## A game in brief
 
 ```text
-QuestSharp.slnx
-src/    QuestSharp.Adventure  QuestSharp.UI  QuestSharp.Player  QuestSharp.Studio
-stories/ep01-ghost-in-the-grid/   story.bas  items.bas  rooms/*.bas  assets/{scenes,sprites}
-tests/  QuestSharp.Adventure.Tests
-docs/   scene-prompts.md (prompts to generate the artwork)    ops/  pack.ps1
+games/my-game/
+  game.yaml                    title, intro, first room
+  story.bas                    needed when there are scene rooms: items, characters, global rules, Imports
+  rooms/<id>/room.yaml         the type of the room; the layout of a platform room
+  rooms/<id>/room.bas          a scene room; optional hooks of a platform room
+  lang/it.yaml  lang/it.bas    translations
+  assets/                      images of the scenes
 ```
 
-## A story in brief
-
-A story is a folder: `.bas` files (QBSharp) and the images. The world is *declared* in QBSharp; the rules are
-QBSharp *hooks*:
+A scene room is declared in QBSharp:
 
 ```vb
 Dim r = Story.Room("street")
 r.Title = "Neon Alley"
 r.Exit("east", "club")
-r.Contains("rattler")
 r.Background("scenes/street.png")
-r.NpcSprite("rattler", "sprites/rattler.png", 41, 80, 52).Bob(1.2)
-r.Effect("rain").Set("density", 110)
 
 Function OnVerb(g, verb, obj, target) As Boolean
     If verb = "buy" And g.Has("chip") Then
@@ -73,11 +88,18 @@ Function OnVerb(g, verb, obj, target) As Boolean
 End Function
 ```
 
+A platform room is YAML, and the player programs its terminals in QBSharp:
+
+```vb
+Room.Robot("sentry1").Stop()
+Room.Door("vault").Unlock(385)
+```
+
 ## Three looks
 
-The same story can be shown in three ways: **HD** (the story's images, drawn in the browser), **VGA 256 colours** and
-**EGA 16 colours**. The two retro looks are drawn on the server by a Screen9 card (mode 13 and mode 7, 320×200) and
-sent to the browser as indexed frames; on VGA the rain animates by *palette cycling*, like the real hardware did.
+A scene can be shown in **HD** (the images of the game), **VGA 256 colours** or **EGA 16 colours**. The retro looks are
+drawn on the server by a Screen9 card (320×200) and sent to the browser as indexed frames; on VGA the rain animates by
+palette cycling.
 
 <p align="center">
   <img src="docs/images/player-vga-256.png" alt="VGA 256 colours" width="48%">
@@ -88,51 +110,22 @@ Pick it with `QuestSharp:Graphics` (`hd`, `vga`, `ega`), `?gfx=vga` in the Playe
 
 ## Languages
 
-**Logic is English, texts can be any language.** A story is written in English (ids, verbs, flags, hooks and the text
-itself), and each other language is a file `lang/<code>.bas` that maps every English text to its translation and adds
-the words the player types:
-
-```vb
-Lang.Add("Neon Alley", "Vicolo Neon")
-Lang.Add("Rattler hands you a data cube.", "Rattler ti passa un cubo di dati.")
-Lang.Aliases("rattler", "venditore, ambulante")     ' Italian words for the entity "rattler"
-```
-
-Play in another language with `QuestSharp:Language` (or `?lang=it` in the Player URL, or the language selector in the
-Studio). The engine messages and the local-parser vocabulary of English and Italian are built in; Decision-1
-understands other languages by itself. `ep01` ships with `lang/it.bas`. See [USAGE.md](USAGE.md#translating-a-story).
-
-## Quick start
-
-You need .NET 11 (Player and Studio). `QBSharp.Core`, `RalfAI.*` and `Screen9` are restored from the public feed
-`https://nuget.marcoparenzan.com/v3/index.json` (already set in [nuget.config](nuget.config)).
-
-```powershell
-dotnet test                                          # 84 tests
-dotnet run --project src/QuestSharp.Player           # http://localhost:5100: plays ep01; /platform plays games/station
-dotnet run --project src/QuestSharp.Studio           # http://localhost:5200: edits the stories
-```
-
-Without credentials the game uses the local rule-based parser. For Microsoft-Decision-1:
-
-```powershell
-cd src/QuestSharp.Player
-dotnet user-secrets set "QuestSharp:RalfConfigFile" "D:\Configurations\RalfAI\config.json"
-```
-
-(Player and Studio share the same secrets.) Details in [USAGE.md](USAGE.md).
+Ids, verbs, flags and the texts in the game files are English. A translation maps each English text to another
+language; see [USAGE.md](USAGE.md#translating-a-game). Play in Italian with the link in the Player's list, `?lang=it`,
+or the language selector in the Studio.
 
 ## How it came about
 
-QuestSharp started as CyberQuest, a Blazor Server app with the world written in C#. Then the definition of the world and the story
-moved into QBSharp, the core became a library (and a NuGet package), the app became the *player*, and the *Studio*
-was born to write stories. The client for Decision-1 lives in RalfAI. The artwork is generated with image models from
-the prompts in [docs/scene-prompts.md](docs/scene-prompts.md).
+QuestSharp started as CyberQuest, a Blazor Server app with the world written in C#. Then the world and the story moved
+into QBSharp, the core became a library, and the Player and the Studio were born. Platform rooms were added as a second
+kind of game, and then the two became room types of the same game. The artwork is generated with image models from the
+prompts in [docs/scene-prompts.md](docs/scene-prompts.md).
 
 ## Dependencies outside this repository
 
-| What | Where | Note |
-|---|---|---|
-| **QBSharp.Core** `0.7.0-net11-preview.3`, **Screen9** `1.0.0.1` | `Screen9` repo, public feed | The story interpreter. |
-| **RalfAI.Abstractions** `1.0.2-net11-preview.1.1`, **RalfAI.Providers** `1.0.6-net11-preview.1.1` | `RalfAI` repo, public feed | Provide `IDecisionClient` for Microsoft-Decision-1. |
-| Monaco `0.52.2` | jsDelivr CDN | Studio only, needs the network. |
+| What | Where |
+|---|---|
+| **QBSharp.Core** `0.7.0-net11-preview.3`, **Screen9** `1.0.0.1` | `Screen9` repo, public feed |
+| **RalfAI.Abstractions** `1.0.2-net11-preview.1.1`, **RalfAI.Providers** `1.0.6-net11-preview.1.1` | `RalfAI` repo, public feed |
+| **YamlDotNet** `18.1.2`, **StbImageSharp** `2.30.15` | nuget.org |
+| **Monaco** `0.52.2` | jsDelivr CDN (Studio only, needs the network) |

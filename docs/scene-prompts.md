@@ -160,7 +160,7 @@ neon rim light in magenta and cyan, transparent-ready. Subject: <description fro
 
 ## 6. Integration
 
-The images live in the story folder (for ep01: `stories/ep01-ghost-in-the-grid/assets/`):
+The images live in the game folder (for ep01: `games/ghost-in-the-grid/assets/`):
 
 1. Backgrounds in `assets/scenes/` (`apartment.png`, `street.png`, `club.png`, `net.png`, `net_open.png`), sprites in `assets/sprites/`.
 2. Each room uses them in its own `rooms/<id>.bas` file, with percentage coordinates (as in the tables of this document):

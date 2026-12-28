@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: **preview** (`QuestSharp.Adventure 0.1.0-net11-preview.1`). What exists works and is covered by tests; what follows is in
+Status: **preview** (`QuestSharp.Adventure 0.1.0-net11-preview.2`). What exists works and is covered by tests; what follows is in
 order of priority, not of date.
 
 ## Done
@@ -12,7 +12,7 @@ order of priority, not of date.
 - [x] **Studio**: scene browser, collapsible file tree, Monaco with QBSharp (colours, real completion, live
   diagnostics), scene preview with adjustable state, *Play room* / *Play game* on unsaved buffers, creating a room
   from a template.
-- [x] **First episode** in `stories/` (*Ghost in the Grid*, 4 rooms, playable to victory).
+- [x] **First episode** in `games/` (*Ghost in the Grid*, 4 rooms, playable to victory).
 - [x] **NuGet package** of the engine in the local feed, verified by an external consumer.
 - [x] **Decision-1 in Ralf**: `IDecisionClient` + `FoundryDecisionClient` + factory, with tests and a real call.
 - [x] Two-level parser (Decision-1 → local rules) with options limited to what exists in the room.
@@ -34,7 +34,9 @@ Mission* (original art), with terminals where the player writes programs. The di
 - [x] **Two connected rooms** in a folder-per-room format (`games/station`), with a fluent C# builder for the same model.
 - [x] **Platform designer** in the Studio.
 - [x] **Final screen**, `Debug(value)` for player programs, line numbers in the terminal and in the designer.
-- [ ] Join the two runtimes: one adventure that has both illustrated-text rooms and platform rooms.
+- [x] **One game, two room types**: scene and platform rooms in the same game folder, with common inventory and flags
+  (`QuestSharp.Core`, `QuestSharp.Runtime`).
+- [x] **One Player**, running the game in the browser, and **one Studio** with an editor per room type.
 - [ ] Save and load, sprites and backgrounds from files, sound, elevators.
 - [ ] Later: signal analysis with ScienceSharp, programs that keep running in a room, Studio operations for Ralf, MIDI
   music, mini-games nested in devices.
@@ -53,7 +55,7 @@ Mission* (original art), with terminals where the player writes programs. The di
 - [ ] **Automated Studio tests** (today verified by driving a browser by hand): bUnit for `StudioSession` and the
   components, a test of the Monaco flow.
 - [ ] **Safer saving in the Studio**: confirmation on exit with modified files, recovery from the buffers.
-- [ ] **File operations in the tree**: rename, delete, new folder (today only "new room").
+- [ ] **File operations in the Studio**: new game, rename and delete rooms and files (today only "new room").
 
 ## Later
 
@@ -65,7 +67,7 @@ Mission* (original art), with terminals where the player writes programs. The di
 - [ ] **Sound**: PC speaker / AdLib-style music and effects through Screen9's `PCMusic` and `PCSpeaker`.
 
 - [ ] **More episodes / chapters**: state carried from one story to another, `Import` of libraries shared between
-  stories (`stories/_shared`).
+  stories (a shared folder).
 - [ ] **Visual scene editor** in the Studio: drag sprites on the preview and write the coordinates into the `.bas`.
 - [ ] **Artwork generation from the Studio** (via Ralf): from a room's prompt to the image in `assets/`.
 - [ ] **Audio**: ambient music per room and effects per hook (`Game.Play("...")`).

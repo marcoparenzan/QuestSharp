@@ -8,10 +8,11 @@ Known things, limits and questions still unanswered. Each one says what happens 
 |---|---|---|---|
 | D1 | **Where the Decision client lives** | In RalfAI (`IDecisionClient` in Abstractions, `FoundryDecisionClient` and `DecisionClientFactory` in Providers), committed there; packages on the public feed. | Possibly also expose a `Decide(...)` function to QBSharp scripts (not done). |
 | D2 | **How QBSharp arrives** | `QBSharp.Core 0.7.0-net11-preview.3` from the public feed. | Have the Screen9 repo publish the package with its own `ops`, so the version has a single origin. |
-| D3 | **Engine version** | `0.1.0-net11-preview.1`, a prerelease because it depends on prereleases. | Move to `0.1.0` when QBSharp is stable. |
+| D3 | **Engine version** | `0.1.0-net11-preview.2`, a prerelease because it depends on prereleases. | Move to `0.1.0` when QBSharp is stable. |
 | D4 | **Localisation model** | Logic is English; texts are keyed by their English source text (gettext style) in `lang/<code>.bas`. Changing the English wording of a text breaks its translations (they show as missing). | Keep English texts stable, or move to explicit keys (`Say("rattler.pitch")`) if stories grow large; the Studio's translation panel (roadmap) would make either safe. |
-| D6 | **One adventure or two** | Stories and platform games are separate runtimes with separate folders and texts. | Let a platform room be a room type of a story, once the platform model has settled. |
-| D7 | **Programs written by the player** | They run in the player's browser with a step limit; QBSharp is not a sandbox (L1), and in the Studio's Play they run on the server. | Fine for local use; restrict reflection in QBSharp before hosting the Studio for others. |
+| D7 | **Programs written by the player** | In the Player they run in the browser; QBSharp is not a sandbox (L1), and in the Studio's Play they run on the server. | Fine for local use; restrict reflection in QBSharp before hosting the Studio for others. |
+| D8 | **Publishing the Player** | `POST /decide` and the render endpoint have no authentication. | Add authentication and rate limits before exposing the Player on a network. |
+| D9 | **Two translation formats** | `lang/<code>.bas` for scene texts and typed words, `lang/<code>.yaml` for `game.yaml` and platform rooms. | One YAML format for all texts, with the words to type as a separate section. |
 
 ## Known limits
 
@@ -26,12 +27,12 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | L7 | **The local parser is simple** | Verb + nouns, English plus the game language's vocabulary, no sentence analysis: "take the deck and look at the window" is a single command. | See custom verbs; multiple commands ("and", "then") are not supported. |
 | L8 | **Monaco from the CDN** | The Studio does not work offline; the version is pinned (`0.52.2`) but external. | Embed Monaco in `wwwroot` (npm) if offline use is needed. |
 | L9 | **Generated Tailwind CSS is committed** | `src/QuestSharp.UI/wwwroot/questsharp.css` is regenerated with `npm run build:css` (the build does it by itself if `node_modules` exists). Forgetting to regenerate it after adding classes leaves them unstyled. | Switch to Tailwind's standalone CLI (no Node), as in Screen9. |
-| L10 | **One QBSharp instance per game** | Every `GameSession` reloads the story (parse + running `story.bas`): negligible for ep01, to be measured for large stories. | Cache the `StoryDefinition` for read-only games. |
+| L10 | **One QBSharp instance per game** | Every `GameSession` reloads the story (parse + running `story.bas`): negligible for Ghost in the Grid, to be measured for large games. | Cache the `StoryDefinition` for read-only games. |
 | L11 | **Studio without automated tests** | The flow (open story, live diagnostics, preview, Play) is verified by driving a browser; the automated tests cover the engine (55) and the retro renderer (8). | Roadmap 0.2. |
 | L12 | **Accessibility** | The canvas has no text equivalent besides the chat; no keyboard navigation in the Studio beyond the native one. | Alternative scene descriptions (`Room.Description` is already available). |
 | L13 | **Feed in `nuget.config`** | Solved on 2026-12-13: the repository restores from the public feed. A package packed only locally needs `--source` or a local `nuget.config`. | — |
 
-| L14 | **Missing translations of hook texts are found only at run time** | `CheckAsync` warns for the texts the story declares (intro, titles, descriptions, names); `g.Say` lines are reported by `Localizer.Missing` while playing (the Studio lists them). | Static extraction of `g.Say("...")` literals (roadmap: translation panel). |
+| L14 | **Missing translations of hook texts are found only at run time** | `CheckAsync` warns for the texts the story declares (intro, titles, descriptions, names); `g.Say` lines are reported by `Localizer.Missing` while playing (`Localizer.Missing`). | Static extraction of `g.Say("...")` literals (roadmap: translation panel). |
 | L15 | **One string per source text** | No plurals, gender or per-language word order beyond `{0}` placeholders; dynamic text built with `&` is not translatable (use `g.Say("... {0} ...", value)`). | Roadmap. |
 | L16 | **Only English and Italian are built in** | Another language works (Decision-1 understands the player; texts come from `lang/<code>.bas`) but the engine messages ("Exits:", "You can't go that way."...) stay English until the file adds them with `Lang.Add`. | Add built-in packs, or ship a `lang/<code>.bas` template listing the engine messages. |
 
@@ -45,13 +46,22 @@ Known things, limits and questions still unanswered. Each one says what happens 
 
 | # | Limit | Note |
 |---|---|---|
-| P1 | Typed commands use a small rule-based parser (English and Italian), not Decision-1. | Needs a server endpoint: the key must not reach the browser. |
+| P1 | Typed commands in platform rooms use a small rule-based parser (English and Italian), not Decision-1. | `/decide` now exists and could be used. |
 | P2 | No save and load: reloading the page restarts the game. | |
 | P3 | Art is drawn by `platform.js`; images, sound and video listed in docs/DESIGN.md are not supported. | |
-| P4 | The designer does not edit translations, delete rooms or create games, and its canvas is a fixed 960 pixels. | |
+| P4 | The designer canvas is a fixed 960 pixels and scrolls in a narrow window. | |
 | P5 | Rewriting a YAML file from the designer loses its comments (untouched files keep them). | |
 | P6 | The client is not trimmed, so the first load downloads more than needed. `dotnet publish` has not been tried. | |
 | P7 | No touch controls for movement. | Tap walks on the same surface only. |
+
+## Studio: known limits
+
+| # | Limit | Note |
+|---|---|---|
+| S1 | A game cannot be created and a room cannot be deleted or renamed from the Studio. | Done by hand in the folder. |
+| S2 | Code completion offers the scene API (`Story`, `g`) also in the scripts and programs of platform rooms (`Room`). | |
+| S3 | No list of missing translations (the old Studio had one in its Play panel). | See the translation panel in the roadmap. |
+| S4 | Missing translations are reported only for languages that have a `.bas` file. | A game translated only in YAML gets no warning. |
 
 ## Cleanup to do
 
@@ -61,5 +71,5 @@ Known things, limits and questions still unanswered. Each one says what happens 
   and a legend in `USAGE.md` at about 11:00; the old app folder (including `wwwroot`) was deleted when it became
   `src/QuestSharp.Player`, and `USAGE.md` was then rewritten. The PNGs cannot be recovered; the legend is partly
   recovered in [docs/reference-sheets.md](docs/reference-sheets.md). Regenerate the sheets with Ralf from
-  `stories/ep01-ghost-in-the-grid/assets/sprites/`.
+  `games/ghost-in-the-grid/assets/sprites/`.
 - The sprites `kai_front.png` and `core_open.png` are in the story but unused.

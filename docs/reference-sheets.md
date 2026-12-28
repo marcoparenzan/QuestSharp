@@ -5,7 +5,7 @@
 > and the PNGs are not in the repository, in Ralf's undo store or anywhere else on disk. These notes are what Ralf's
 > session log (`.ralfai/session.md`) still holds of the legend it wrote to `USAGE.md`; the last ~1,100 characters of
 > that legend were not logged. The sheets can be regenerated with Ralf from the original sprites in
-> `stories/ep01-ghost-in-the-grid/assets/sprites/`.
+> `games/ghost-in-the-grid/assets/sprites/`.
 
 The sheets were **artistic references, not runtime atlases**: no transparency, no certified crop coordinates, no
 animation timing. The original sprites were not modified and nothing was wired into the renderer.

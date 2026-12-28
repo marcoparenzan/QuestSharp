@@ -12,7 +12,7 @@ using QuestSharp.Adventure.Parsing;
 using QuestSharp.Adventure.Play;
 using QuestSharp.Adventure.Story;
 
-var source = new DirectoryStorySource(@"stories\ep01-ghost-in-the-grid");
+var source = new DirectoryStorySource(@"games\ghost-in-the-grid");
 await using var game = await GameSession.StartAsync(source, new LocalParser());
 
 foreach (var line in game.StartLines) Console.WriteLine(line);

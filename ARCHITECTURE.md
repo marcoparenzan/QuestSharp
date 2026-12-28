@@ -1,46 +1,61 @@
 # Architecture
 
-QuestSharp separates three things: **the world** (data and rules, in QBSharp, inside a story's folder), **the engine**
-(a .NET library that runs the story) and **the presentation** (Blazor + canvas, in the browser). The engine knows
-nothing about the web, and the UI knows nothing about any particular story.
+QuestSharp separates three things: **the game** (text files: YAML and QBSharp), **the engines** (.NET libraries that
+play it) and **the presentation** (Blazor + canvas). The engines know nothing about the web, and the views know nothing
+about any particular game.
 
 ## Layers and dependencies
 
 ```text
-                 ┌────────────────────┐   ┌────────────────────┐
-   applications  │  QuestSharp.Player │   │  QuestSharp.Studio │   (net11, Blazor Server)
-                 └─────────┬──────────┘   └─────────┬──────────┘
-                           └──────────┬─────────────┘
-                              ┌───────▼───────┐
-   presentation               │ QuestSharp.UI │  GameView, ScenePreview, JS renderer, Tailwind,
-                              └───────┬───────┘  StoryCatalog, GameSessionFactory, asset endpoint
-                              ┌───────▼────────┐
-   adventure (NuGet)          │ QuestSharp     │  Story · Scripting · Play · Parsing        (net11)
-                              │ .Adventure     │
-                              └───┬────────┬───┘
-                      ┌───────────▼──┐  ┌──▼───────────────────┐
-   external           │ QBSharp.Core │  │ RalfAI.Abstractions  │  (IDecisionClient)
-                      └──────────────┘  └──────────────────────┘   RalfAI.Providers is used by the UI
+   applications    Player (server) + Player.Client (WebAssembly)          Studio (Blazor Server)
+                            │                     │                         │
+                        QuestSharp.UI ────────────┼─────────────────────────┤   services, game endpoints, CSS
+                            │                     └──── QuestSharp.Web ─────┘   views and JavaScript renderers
+                     QuestSharp.Retro                        │
+                            │                        QuestSharp.Runtime          QuestGame: one game, both room types
+                            │                     ┌──────────┴──────────┐
+                            └──────────► QuestSharp.Adventure   QuestSharp.Platform
+                                                  └──────────┬──────────┘
+                                                      QuestSharp.Core            game folder, game.yaml, shared state
 ```
 
+- External: `QBSharp.Core` (both engines), `RalfAI.Abstractions` (`IDecisionClient`, Adventure), `RalfAI.Providers`
+  (only UI, to build the Foundry client), `YamlDotNet` (Core and Platform), `Screen9` (Retro).
 - Every project targets `net11.0`. On a machine that has `D:\Dev\BuildArtifacts`, the build output goes to
-  `D:\Dev\BuildArtifacts\QuestSharp` (see `Directory.Build.props`); the tests receive the repository root from the build.
-- **UI** is the only place that knows `RalfAI.Providers` (to build the Foundry client): the engine depends only on the
-  `IDecisionClient` abstraction, so whoever uses the package chooses their own provider.
-- Player and Studio have little code of their own: everything both need lives in the UI.
+  `D:\Dev\BuildArtifacts\QuestSharp` (see `Directory.Build.props`).
 
-## A story
+## A game
 
 ```text
-stories/ep01-ghost-in-the-grid/
-  story.bas        title, intro, start room, player sprite, Imports of items and rooms, global rules
-  items.bas        items, scenery and characters (EntityDefinition)
-  rooms/*.bas      one room per file: data + scene + hooks. The alias of the Import is the room id
-  assets/          scenes/*.png (backgrounds), sprites/*.png
+games/<name>/
+  game.yaml             title, intro, start room
+  story.bas             items, characters, global rules, one Import per scene room (only with scene rooms)
+  rooms/<id>/room.yaml  type: scene | platform; the layout of a platform room
+  rooms/<id>/room.bas   a scene room (data + scene + hooks), or the hooks of a platform room
+  lang/                 <code>.bas and <code>.yaml
+  assets/               scenes/*.png, sprites/*.png
 ```
 
-`story.bas` is an ordinary QBSharp script run by the engine with two global objects: **`Story`** (to *declare*) and
-**`Game`** (to *act*, only inside the hooks). There is no separate data format: the world is the result of running the
+`GameFiles` holds the `.yaml` and `.bas` files in memory, by relative path. The same object is read from disk on the
+server, filled from a download in the browser and edited by the Studio, so "play what is not saved yet" needs nothing
+special.
+
+## One game, two engines
+
+`QuestGame` (Runtime) keeps a `GameSession` (Adventure, scene rooms) and a `PlatformGame` (Platform, platform rooms),
+and owns what is common: `SharedState` (inventory and flags, the same object in both engines), the log and the clock.
+
+```text
+exit to a room of the other type ─► the engine sets Departure ─► QuestGame calls ArriveAsync on the other engine
+```
+
+Each engine is told which rooms belong to the other, so that exits towards them are valid. The interfaces stay
+different on purpose: a scene is a turn (`SubmitAsync`), a platform room is a loop (`TickAsync`).
+
+## The scripting of a scene room
+
+`story.bas` is an ordinary QBSharp script run with two global objects: **`Story`** (to *declare*) and **`Game`** (to
+*act*, only inside the hooks). There is no separate data format: the world of the scenes is the result of running the
 script.
 
 ### Scripting surface
@@ -86,9 +101,9 @@ Order for `OnVerb`: the **room's** hook, then the hook in **`story.bas`**, then 
 4. **Hook discovery**: for every room and for the story, the *bare name is evaluated* (`street.OnVerb`); if QBSharp
    cannot find it, it is a runtime error, i.e. "no hook". This is done once at load time and remembered.
 
-Sources sit behind `IStorySource`: a folder on disk (`DirectoryStorySource`), memory (`InMemoryStorySource`), or an
-**overlay** (`OverlayStorySource`) that lays the editor's unsaved buffers over the disk. The overlay is what lets the
-Studio play "what you wrote" without saving.
+Sources sit behind `IStorySource`: a folder on disk (`DirectoryStorySource`), memory (`InMemoryStorySource`), an
+**overlay** (`OverlayStorySource`), or the `GameFiles` of a game (`GameFilesStorySource`, in Runtime), which is what the
+Player and the Studio use.
 
 ### A turn: `GameSession`
 
@@ -137,6 +152,9 @@ registry: adding an effect = one class and one line), `SceneRenderer` (loop, fad
 Logical resolution 960×600 (16:10), scaled by CSS. Blazor keeps one `GameCanvas` per canvas and hands it the snapshot
 after every turn.
 
+Platform rooms have their own renderer, `platform.js`: it owns the animation loop, asks .NET for one frame, draws it
+and asks for the next. Their art is drawn in code.
+
 ## The retro looks
 
 `QuestSharp.Retro` turns a `SceneSnapshot` into what a VGA or EGA card would hold, using the Screen9 engine as the
@@ -158,7 +176,9 @@ SceneSnapshot ─► compose at 320×200 in true colour ─► choose the palett
   greedily, each time the one that lowers the total error most; there is no animation (EGA has no DAC to cycle).
 - **Transport**: the server renders (a few hundred ms, off the circuit's thread, with an image cache per story) and sends
   the indices and the palette as byte arrays; `IndexedRenderer` (JavaScript) paints them on the same canvas the HD
-  renderer uses, scaled with nearest-neighbour, and dissolves between rooms. `CanvasFeeder` (UI) chooses the path.
+  renderer uses, scaled with nearest-neighbour, and dissolves between rooms. The views ask for a frame through a
+  `RetroRender` delegate: the Player posts the scene to `/games/<name>/render/<look>`, the Studio renders in process.
+  Screen9 also runs in WebAssembly, but takes seconds per scene there.
 - **Screen9** provides the card model (`PCCanvas`, the DAC and the EGA palette semantics, indexed PNG export): the
   retro frames are the same bytes a Screen9 game would have in video memory, so they could be shown by its other
   renderers too (a terminal renderer is on the roadmap).
@@ -216,61 +236,62 @@ story.bas / rooms / items   (English texts)           lang/it.bas   (Lang.Add("E
 - **Decision-1**: the questions, the verb descriptions and the option keys stay English; the instruction says the
   player writes in the game language, and each entity option carries the English description plus the translated one.
 - **Checking**: `StoryRuntime.CheckAsync` loads each language file and warns (`CQ0100`) for declared texts without a
-  translation; runtime texts are tracked by `Localizer.Missing` and shown by the Studio's Play panel.
+  translation; runtime texts are tracked by `Localizer.Missing`.
+- **`lang/<code>.yaml`** ("English: translation") holds the texts of `game.yaml` and of the platform rooms; `QuestGame`
+  gives them to both engines.
 
-## The Studio
-
-`StudioSession` (one per browser tab) holds the open story, the file **buffers**, the diagnostics and the last valid
-`StoryDefinition`. The flow:
-
-```text
-Monaco ─(350 ms)─► SetBuffer ─(600 ms)─► RefreshAsync:  CheckAsync(overlay)  ─► markers in the editor + problems list
-                                                         LoadAsync(overlay)   ─► StoryDefinition ─► scene list, preview
-Play room / Play game ─► GameSession.StartAsync(overlay, GameStartOptions{Room, Inventory, Flags})
-```
-
-- `CheckAsync` parses **every** `.bas` with QBSharp's parser (errors with line and column) and only if that is clean
-  does it load the story, so it also gets the reference errors.
-- Monaco keeps **one model per file** (undo history and cursor survive switching files); the `qbs` language (colours,
-  comments, brackets) and the completion are registered by `monaco-host.js`.
-- The file explorer is a collapsible tree (`FileTree`) built from the story's relative paths: folders first, the
-  ancestors of the open file open by themselves, a ● marks unsaved files.
-- A room's preview uses the same `SceneComposer` with a state built from the checkboxes (items in the room, items in
-  the inventory, flags): the checkboxes are derived from the conditions the room actually uses.
-
-## NuGet package
-
-`QuestSharp.Adventure` (`0.1.0-net11-preview.1`) is packed with `ops/pack.ps1` into the local feed. It depends on `QBSharp.Core`
-(a preview, which is why the version is a prerelease) and `RalfAI.Abstractions`. A consumer (verified with a console app
-outside the repository) needs only the feed and a `PackageReference`; the example is in the package README.
-
-## Platform rooms
-
-A second runtime, independent of the story engine (it does not reference it).
+## The platform engine
 
 ```text
-games/<name>/  ──►  GameFiles (text files)  ──►  GameDefinition  ──►  PlatformGame ──► Frame ──► platform.js (canvas)
-                                                      ▲                  ▲   │
-                              PlatformRoomBuilder, ───┘      keys, clicks,   └──► QBSharp: room hooks, terminal programs
-                              RoomEditor (designer)          typed commands        (object Room)
+GameFiles ──► GameDefinition ──► PlatformGame ──► Frame ──► platform.js (canvas)
+                    ▲                ▲   │
+    PlatformRoomBuilder, RoomEditor  keys, clicks,  └──► QBSharp: room hooks, terminal programs (object Room)
+                                     typed commands
 ```
 
-- **The game loop runs where the component runs.** In the Player it is WebAssembly: the server only returns the text
-  files (`GET /games`, `GET /games/{name}/files`). The Studio's Play tab runs the same component on the server.
-- `platform.js` owns the animation loop: it asks .NET for one frame (`Step`), draws it, then asks for the next. The
-  art is drawn in code.
 - `PlatformGame` is pure simulation with fixed sub-steps, so tests play the real game without a browser. Scripts are
   queued and run by `FlushAsync`, never inside a tick.
 - Keys, clicks and typed commands all end in `Command(verb, target)`, which enforces distance.
-- The client is not trimmed (`PublishTrimmed=false`): QBSharp and YamlDotNet find members by reflection.
-- A player's program runs in the player's own browser, with a step limit. In the Studio it runs on the server, which
-  is acceptable for an author's own machine only.
+
+## The Player
+
+The server renders one page and serves `GET /config`, `/games`, `/games/{name}/files`, `/games/{name}/assets/**`,
+`POST /games/{name}/render/{look}` and `POST /decide`. `QuestGame` runs **in the browser** (WebAssembly): the game loop,
+the scripts and the programs the player writes. Only the decision model (its key stays on the server) and the retro
+drawing need the server. The client is not trimmed (`PublishTrimmed=false`): QBSharp and YamlDotNet find members by
+reflection.
+
+## The Studio
+
+`StudioSession` (one per browser tab) holds a working copy of the game (`GameFiles`), the platform model loaded from it,
+the scene story and the diagnostics.
+
+```text
+code editor ─► SetText ─(600 ms)─► RefreshAsync ──► model + story.bas + languages ──► problems, scene preview
+designer    ─► Edit    ──► the model is written back into the working copy
+Play        ─► QuestGame.StartAsync(copy of the files, start room, inventory, flags)
+Save all    ─► writes only the files that differ
+```
+
+- The Design tab depends on the room type: `ScenePreview` (same `SceneComposer` as the game, with a state built from
+  checkboxes) or `RoomDesigner` (operations of `RoomEditor`).
+- Monaco keeps one model per file; the `qbs` language and the completion are registered by `monaco-host.js`.
+- Play runs on the server, the programs of the terminals included.
+
+## NuGet package
+
+`QuestSharp.Adventure` (`0.1.0-net11-preview.2`) and `QuestSharp.Core` (`0.1.0-net11-preview.1`) are packed with
+`ops/pack.ps1` into the local feed. They depend on `QBSharp.Core` (a preview, which is why the versions are
+prereleases), `RalfAI.Abstractions` and `YamlDotNet`.
 
 ## Security and known limits
 
 - QBSharp **is not a sandbox**: a story can do everything its surface and reflection allow. Stories must be treated as
   trusted code.
-- The on-disk `IStorySource` rejects paths that leave the story folder; the asset endpoints accept only story names
-  that exist in the catalog.
+- The on-disk `IStorySource` and `GameFiles.SaveTo` reject paths that leave the game folder; the endpoints accept only
+  game names that exist in the catalog.
+- `POST /decide` and the render endpoint have **no authentication**: the Player is meant for local use.
+- In the Player a player's program runs in their own browser, with a step limit. In the Studio it runs on the server,
+  which is acceptable on the author's own machine only.
 - The Foundry key never enters the repository: it comes from user-secrets or from Ralf's configuration file, read only
   from the `AzureAIFoundry` group.
