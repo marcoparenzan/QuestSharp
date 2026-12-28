@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Description>QuestSharp runtime: one game made of rooms of different types, with a shared inventory. Runs on the server and in the browser.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\QuestSharp.Adventure\QuestSharp.Adventure.csproj" />
+    <ProjectReference Include="..\QuestSharp.Platform\QuestSharp.Platform.csproj" />
+  </ItemGroup>
+
+</Project>

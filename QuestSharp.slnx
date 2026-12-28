@@ -9,6 +9,8 @@
     <File Path="nuget.config" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/QuestSharp.Core/QuestSharp.Core.csproj" />
+    <Project Path="src/QuestSharp.Runtime/QuestSharp.Runtime.csproj" />
     <Project Path="src/QuestSharp.Adventure/QuestSharp.Adventure.csproj" />
     <Project Path="src/QuestSharp.Platform/QuestSharp.Platform.csproj" />
     <Project Path="src/QuestSharp.Retro/QuestSharp.Retro.csproj" />
@@ -19,6 +21,7 @@
     <Project Path="src/QuestSharp.Studio/QuestSharp.Studio.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/QuestSharp.Runtime.Tests/QuestSharp.Runtime.Tests.csproj" />
     <Project Path="tests/QuestSharp.Adventure.Tests/QuestSharp.Adventure.Tests.csproj" />
     <Project Path="tests/QuestSharp.Platform.Tests/QuestSharp.Platform.Tests.csproj" />
     <Project Path="tests/QuestSharp.Retro.Tests/QuestSharp.Retro.Tests.csproj" />

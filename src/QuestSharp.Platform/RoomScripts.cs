@@ -27,6 +27,10 @@ public sealed class RoomApi
     public RobotApi Robot(string id) => new(game, game.RobotState(Check(id)), Check(id));
     public DoorApi Door(string id) => new(game, Check(id));
     public bool Has(string item) => game.Inventory.Contains(item, StringComparer.OrdinalIgnoreCase);
+    /// <summary>Flags are shared with every room of the game.</summary>
+    public bool Flag(string name) => game.Flags.Contains(name);
+    public void SetFlag(string name) => game.Flags.Add(name);
+    public void ClearFlag(string name) => game.Flags.Remove(name);
 
     private string Check(string id)
     {

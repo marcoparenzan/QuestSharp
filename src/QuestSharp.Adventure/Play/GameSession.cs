@@ -42,6 +42,8 @@ public sealed class GameSession : IAsyncDisposable
     public SceneSnapshot Scene => SceneComposer.Compose(Story, State);
     /// <summary>The text emitted by <see cref="StartAsync"/>: the intro and the first room description.</summary>
     public IReadOnlyList<string> StartLines { get; private set; } = [];
+    /// <summary>Set when the player left for an external room; cleared by <see cref="ArriveAsync"/>.</summary>
+    public string? Departure { get; private set; }
 
     /// <summary>Loads the story, runs <c>OnStart</c> and enters the start room.</summary>
     public static async Task<GameSession> StartAsync(IStorySource source, IGameParser? parser = null,
@@ -49,38 +51,53 @@ public sealed class GameSession : IAsyncDisposable
     {
         options ??= new();
         var api = new GameApi();
-        var runtime = await StoryRuntime.LoadAsync(source, api, options.Language, ct);
+        var runtime = await StoryRuntime.LoadAsync(source, api, options.Language, ct, options.ExternalRooms);
+        foreach (var (k, v) in options.Texts ?? new Dictionary<string, string>()) runtime.Pack.Texts[k] = v;
         var story = runtime.Definition;
 
         var room = options.Room ?? story.StartRoom;
-        if (!story.Rooms.ContainsKey(room)) throw new ArgumentException($"Unknown start room '{room}'.", nameof(options));
+        if (!options.Nowhere && !story.Rooms.ContainsKey(room)) throw new ArgumentException($"Unknown start room '{room}'.", nameof(options));
 
-        var state = new GameState { RoomId = room };
+        var state = new GameState(options.Shared ?? new()) { RoomId = options.Nowhere ? "" : room };
         foreach (var r in story.Rooms.Values) state.RoomContents[r.Id] = [.. r.Contents];
         foreach (var id in options.Inventory)
         {
-            if (!story.Entities.ContainsKey(id)) throw new ArgumentException($"Unknown entity '{id}' in the start inventory.", nameof(options));
+            if (!story.Entities.ContainsKey(id) && options.ExternalRooms.Count == 0) throw new ArgumentException($"Unknown entity '{id}' in the start inventory.", nameof(options));
             state.Detach(id); state.Inventory.Add(id);
         }
         foreach (var f in options.Flags) state.Flags.Add(f);
 
         var session = new GameSession(runtime, parser ?? new LocalParser(), state);
         api.Attach(session);
-        await session.BeginAsync(options.ShowIntro, ct);
+        await session.BeginAsync(options.ShowIntro, !options.Nowhere, ct);
         return session;
     }
 
-    private async Task BeginAsync(bool showIntro, CancellationToken ct)
+    private async Task BeginAsync(bool showIntro, bool enter, CancellationToken ct)
     {
         lines.Clear();
         if (showIntro && !string.IsNullOrWhiteSpace(Story.Intro)) lines.Add(Loc.T(Story.Intro));
         await runtime.RunStartAsync(ct);
-        await EnterRoomAsync("", ct);
+        if (enter) { await EnterRoomAsync("", ct); await DrainMovesAsync(ct); }
         StartLines = [.. lines];
         lines.Clear();
     }
 
     // ---- public turn API ----
+
+    /// <summary>Brings the player back from an external room into a room of the story. Returns what is told.</summary>
+    public async Task<IReadOnlyList<string>> ArriveAsync(string room, CancellationToken ct = default)
+    {
+        if (!Story.Rooms.ContainsKey(room)) throw new ArgumentException($"Unknown room '{room}'.");
+        lines.Clear();
+        var from = Departure ?? State.RoomId;
+        Departure = null;
+        State.PreviousRoomId = State.RoomId;
+        State.RoomId = room;
+        await EnterRoomAsync(from, ct);
+        await DrainMovesAsync(ct);
+        return [.. lines];
+    }
 
     /// <summary>Parses the text, executes the command and returns what happened.</summary>
     public async Task<TurnResult> SubmitAsync(string input, CancellationToken ct = default)
@@ -125,7 +142,7 @@ public sealed class GameSession : IAsyncDisposable
     internal void Emit(string text) => lines.Add(Loc.T(text));
     internal void Emit(string text, object?[] args) => lines.Add(Loc.T(text, args));
     internal void RequireEntity(string id) { if (!Story.Entities.ContainsKey(id)) throw new ArgumentException($"Unknown entity '{id}'."); changed = true; }
-    internal void RequireRoom(string id) { if (!Story.Rooms.ContainsKey(id)) throw new ArgumentException($"Unknown room '{id}'."); changed = true; }
+    internal void RequireRoom(string id) { if (!Story.Rooms.ContainsKey(id) && !Story.ExternalRooms.Contains(id)) throw new ArgumentException($"Unknown room '{id}'."); changed = true; }
     internal void MoveTo(string room) { RequireRoom(room); pendingMoves.Enqueue(room); }
 
     internal void End(bool won, string text, object?[] args)
@@ -142,6 +159,7 @@ public sealed class GameSession : IAsyncDisposable
         {
             if (++guard > MaxMoveChain) { pendingMoves.Clear(); throw new InvalidOperationException("Too many chained GoTo calls (loop in OnEnter?)."); }
             var room = pendingMoves.Dequeue();
+            if (Story.ExternalRooms.Contains(room)) { Departure = room; pendingMoves.Clear(); changed = true; return; }
             var from = State.RoomId;
             State.PreviousRoomId = from; State.RoomId = room; changed = true;
             await EnterRoomAsync(from, ct);
@@ -158,7 +176,7 @@ public sealed class GameSession : IAsyncDisposable
 
     /// <summary>Ids of the entities the player can see or carry: the room's contents then the inventory.</summary>
     public IEnumerable<string> VisibleEntityIds() =>
-        State.ContentsOf(State.RoomId).Concat(State.Inventory).Distinct(StringComparer.OrdinalIgnoreCase);
+        State.ContentsOf(State.RoomId).Concat(State.Inventory).Where(Story.Entities.ContainsKey).Distinct(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>All the words that designate an entity in the session's language: id, English name and aliases, then the language's own.</summary>
     public IEnumerable<string> WordsOf(string entityId)
@@ -168,7 +186,7 @@ public sealed class GameSession : IAsyncDisposable
     }
 
     /// <summary>The entity's name as the player reads it (translated).</summary>
-    public string NameOf(string entityId) => Loc.T(Story.Entities[entityId].Name);
+    public string NameOf(string entityId) => Loc.T(Story.Entities.TryGetValue(entityId, out var e) ? e.Name : entityId);
 
     /// <summary>
     /// Maps a noun or an id to an entity id: exact id first, then the longest alias contained in the text; entities that
@@ -270,8 +288,8 @@ public sealed class GameSession : IAsyncDisposable
         var match = room.Exits.FirstOrDefault(e =>
             e.Key.Equals(dir, StringComparison.OrdinalIgnoreCase) ||
             e.Value.Equals(dir, StringComparison.OrdinalIgnoreCase) ||
-            Story.Rooms[e.Value].Title.Contains(dir, StringComparison.OrdinalIgnoreCase) ||
-            Loc.T(Story.Rooms[e.Value].Title).Contains(dir, StringComparison.OrdinalIgnoreCase));
+            (Story.Rooms.TryGetValue(e.Value, out var to) &&
+                (to.Title.Contains(dir, StringComparison.OrdinalIgnoreCase) || Loc.T(to.Title).Contains(dir, StringComparison.OrdinalIgnoreCase))));
         if (match.Key is null) { lines.Add(Loc.T("You can't go that way.")); return; }
         MoveTo(match.Value);
     }

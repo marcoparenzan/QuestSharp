@@ -9,10 +9,10 @@ Story.Start = "apartment"
 Story.PlayerSprite = "sprites/kai.png"
 
 Import "items" As Items
-Import "rooms/apartment" As apartment
-Import "rooms/street" As street
-Import "rooms/club" As club
-Import "rooms/net" As net
+Import "rooms/apartment/room" As apartment
+Import "rooms/street/room" As street
+Import "rooms/club/room" As club
+Import "rooms/net/room" As net
 
 ' ---- rules valid in every room ----
 

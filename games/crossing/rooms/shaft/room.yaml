@@ -1,0 +1,19 @@
+name: Service shaft
+description: Ledges instead of a ladder. The hatch to the roof is at the top.
+spawn: { x: 90, y: 560 }
+platforms:
+- { x: 0, y: 560, width: 960 }
+- { x: 200, y: 470, width: 300 }
+doors:
+- { id: back, name: hall, x: 36, y: 560, to: hall, open: true, description: Back to the hall. }
+- { id: hatch, name: hatch, x: 420, y: 470, to: roof, description: A powered hatch. }
+devices:
+- id: panel
+  name: panel
+  x: 260
+  y: 470
+  requires: fuse
+  description: The panel of the hatch.
+  controls: [hatch]
+  program: |
+    ' Door: Open() Close()   Debug(value) shows a value.

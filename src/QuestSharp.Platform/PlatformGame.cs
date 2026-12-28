@@ -35,7 +35,7 @@ public sealed class PlatformGame
     private readonly Dictionary<string, RoomState> states = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<Func<Task>> pending = new();
     private readonly List<string> log = [];
-    private readonly List<string> inventory = [];
+    private readonly SharedState shared;
     private RoomState state = null!;
     private double x, y, vy, grace, progress;
     private int facing = 1;
@@ -43,13 +43,18 @@ public sealed class PlatformGame
     private Furniture? searching;
     private (double X, string Verb, Element? Target)? order;
 
-    private PlatformGame(GameDefinition definition, Texts texts) { Definition = definition; Texts = texts; }
+    private PlatformGame(GameDefinition definition, Texts texts, SharedState shared) { Definition = definition; Texts = texts; this.shared = shared; }
+
+    private List<string> inventory => shared.Inventory;
+    internal ISet<string> Flags => shared.Flags;
 
     public GameDefinition Definition { get; }
     public Texts Texts { get; }
     public RoomDefinition Room { get; private set; } = null!;
     public IReadOnlyList<string> Log => log;
     public IReadOnlyList<string> Inventory => inventory;
+    /// <summary>Set when a door leads to a room that is not a platform room: whoever runs the whole game takes over.</summary>
+    public string? Departure { get; private set; }
     /// <summary>The terminal whose console is open, if any.</summary>
     public Device? Console { get; private set; }
     public bool Won { get; private set; }
@@ -67,12 +72,26 @@ public sealed class PlatformGame
     {
         var room = startRoom ?? definition.Info.Start;
         if (!definition.Rooms.ContainsKey(room)) throw new ArgumentException($"There is no room '{room}'.");
-        var game = new PlatformGame(definition, new Texts(definition.Files, language));
+        var game = new PlatformGame(definition, new Texts(definition.Files, language), new SharedState());
         game.inventory.AddRange(inventory ?? []);
         if (definition.Info.Intro.Length > 0) game.Say(definition.Info.Intro);
         game.Enter(definition.Rooms[room], null);
         await game.FlushAsync();
         return game;
+    }
+
+    /// <summary>A game that shares inventory and flags with other rooms; the player is nowhere until <see cref="ArriveAsync"/>.</summary>
+    public static PlatformGame Create(GameDefinition definition, SharedState shared, string? language = null, IReadOnlyDictionary<string, string>? texts = null) =>
+        new(definition, new Texts(definition.Files, language, texts), shared);
+
+    /// <summary>Puts the player into a room, at its spawn point unless told otherwise.</summary>
+    public async Task ArriveAsync(string room, Point? at = null)
+    {
+        if (!Definition.Rooms.TryGetValue(room, out var next)) throw new ArgumentException($"There is no platform room '{room}'.");
+        Departure = null;
+        useHeld = true;
+        Enter(next, at);
+        await FlushAsync();
     }
 
     public void Say(string text, params object[] args)
@@ -100,7 +119,7 @@ public sealed class PlatformGame
     {
         var usePressed = input.Use && !useHeld;
         useHeld = input.Use;
-        if (Won) return;
+        if (Won || Departure is not null) return;
         seconds = Math.Clamp(seconds, 0, 0.1);
         PlayTime += seconds;
         while (seconds > 0)
@@ -382,13 +401,18 @@ public sealed class PlatformGame
 
     private void Go(Door door)
     {
-        if (!IsOpen(door)) { Say("The door is locked."); return; }
+        if (!IsOpen(door))
+        {
+            Say(door.Code is null ? "The door is locked." : "It wants a code: open it from a terminal with Unlock(code).");
+            return;
+        }
         if (door.To == Door.Exit)
         {
             Won = true;
             Say("You did it: you are out.");
         }
-        else Enter(Definition.Rooms[door.To], door.Arrive);
+        else if (Definition.Rooms.TryGetValue(door.To, out var next)) Enter(next, door.Arrive);
+        else { order = null; StopSearching(); Departure = door.To; Revision++; }
     }
 
     // ---- the console ----

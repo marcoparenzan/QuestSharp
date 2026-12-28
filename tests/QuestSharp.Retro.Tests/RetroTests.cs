@@ -6,7 +6,7 @@ namespace QuestSharp.Retro.Tests;
 
 public class RetroTests
 {
-    private static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ep01-ghost-in-the-grid"));
+    private static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ghost-in-the-grid"));
 
     private static async Task<GameSession> At(string room) =>
         await GameSession.StartAsync(Ep01(), null, new GameStartOptions { Room = room, ShowIntro = false });

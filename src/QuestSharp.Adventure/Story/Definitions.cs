@@ -91,17 +91,20 @@ public sealed class StoryDefinition
     public Dictionary<string, RoomDefinition> Rooms { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, EntityDefinition> Entities { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Rooms of the game that the story does not declare (another engine plays them): valid destinations.</summary>
+    public HashSet<string> ExternalRooms { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Checks references between rooms and entities; returns the problems found (empty when consistent).</summary>
     public IReadOnlyList<string> Validate()
     {
         var problems = new List<string>();
         if (Rooms.Count == 0) problems.Add("The story declares no rooms.");
-        if (string.IsNullOrWhiteSpace(StartRoom)) problems.Add("Story.Start is not set.");
-        else if (!Rooms.ContainsKey(StartRoom)) problems.Add($"Story.Start refers to unknown room '{StartRoom}'.");
+        if (string.IsNullOrWhiteSpace(StartRoom)) { if (ExternalRooms.Count == 0) problems.Add("Story.Start is not set."); }
+        else if (!Rooms.ContainsKey(StartRoom) && !ExternalRooms.Contains(StartRoom)) problems.Add($"Story.Start refers to unknown room '{StartRoom}'.");
         foreach (var room in Rooms.Values)
         {
             foreach (var (dir, target) in room.Exits)
-                if (!Rooms.ContainsKey(target)) problems.Add($"Room '{room.Id}': exit '{dir}' leads to unknown room '{target}'.");
+                if (!Rooms.ContainsKey(target) && !ExternalRooms.Contains(target)) problems.Add($"Room '{room.Id}': exit '{dir}' leads to unknown room '{target}'.");
             foreach (var e in room.Contents)
                 if (!Entities.ContainsKey(e)) problems.Add($"Room '{room.Id}': contains unknown entity '{e}'.");
             foreach (var l in room.Sprites.Concat(room.Backgrounds))

@@ -1,24 +1,7 @@
 using System.Text.RegularExpressions;
 using YamlDotNet.Core;
-using YamlDotNet.Serialization;
-using YamlDotNet.Serialization.NamingConventions;
 
 namespace QuestSharp.Platform;
-
-/// <summary>YAML reading and writing, with camelCase keys and default values left out.</summary>
-public static class Yaml
-{
-    private static readonly IDeserializer Reader = new DeserializerBuilder()
-        .WithNamingConvention(CamelCaseNamingConvention.Instance).Build();
-
-    private static readonly ISerializer Writer = new SerializerBuilder()
-        .WithNamingConvention(CamelCaseNamingConvention.Instance)
-        .ConfigureDefaultValuesHandling(DefaultValuesHandling.OmitDefaults | DefaultValuesHandling.OmitEmptyCollections)
-        .Build();
-
-    public static T Read<T>(string text) where T : new() => Reader.Deserialize<T>(text) ?? new T();
-    public static string Write(object value) => Writer.Serialize(value);
-}
 
 /// <summary>A problem found in a game folder.</summary>
 public sealed record Problem(string File, string Message)
@@ -29,11 +12,16 @@ public sealed record Problem(string File, string Message)
 /// <summary>A loaded game: <c>game.yaml</c>, its rooms and the files they come from.</summary>
 public sealed partial class GameDefinition
 {
-    public const string MainFile = "game.yaml";
+    public const string MainFile = GameCatalog.MainFile;
 
     public GameInfo Info { get; set; } = new();
     public Dictionary<string, RoomDefinition> Rooms { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Rooms of type <c>scene</c>: another engine plays them; here they are only destinations.</summary>
+    public HashSet<string> SceneRooms { get; } = new(StringComparer.OrdinalIgnoreCase);
     public GameFiles Files { get; set; } = new();
+
+    /// <summary>True when the game has a room with this id, of any type.</summary>
+    public bool HasRoom(string id) => Rooms.ContainsKey(id) || SceneRooms.Contains(id);
 
     public static string RoomFile(string id) => $"rooms/{id}/room.yaml";
     public static string HookFile(string id) => $"rooms/{id}/room.bas";
@@ -51,7 +39,9 @@ public sealed partial class GameDefinition
             var match = RoomPath().Match(path);
             if (!match.Success || Parse<RoomDefinition>(path, text, found) is not { } room) continue;
             room.Id = match.Groups[1].Value;
-            game.Rooms[room.Id] = room;
+            if (room.Type == RoomTypes.Scene) game.SceneRooms.Add(room.Id);
+            else if (room.Type == RoomTypes.Platform) game.Rooms[room.Id] = room;
+            else found.Add(new(path, $"Unknown room type '{room.Type}': use scene or platform."));
         }
         found.AddRange(game.Validate());
         problems = found;
@@ -90,7 +80,7 @@ public sealed partial class GameDefinition
     public IReadOnlyList<Problem> Validate()
     {
         var found = new List<Problem>();
-        if (!Rooms.ContainsKey(Info.Start)) found.Add(new(MainFile, $"The start room '{Info.Start}' does not exist."));
+        if (!HasRoom(Info.Start)) found.Add(new(MainFile, $"The start room '{Info.Start}' does not exist."));
 
         var items = Rooms.Values.SelectMany(r => r.Furniture).Select(f => f.Gives).Where(i => i.Length > 0)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -109,11 +99,12 @@ public sealed partial class GameDefinition
             foreach (var e in room.Elements().Where(e => !Stands(room, e.X, e.Y))) Add($"'{e.Id}' does not stand on a platform.");
             foreach (var r in room.Robots.Where(r => r.From > r.To || r.X < r.From || r.X > r.To))
                 Add($"Robot '{r.Id}' must have from <= x <= to.");
-            foreach (var d in room.Doors.Where(d => d.To != Door.Exit && !Rooms.ContainsKey(d.To)))
+            foreach (var d in room.Doors.Where(d => d.To != Door.Exit && !HasRoom(d.To)))
                 Add($"Door '{d.Id}' leads to '{d.To}', which does not exist.");
             foreach (var d in room.Devices)
             {
-                if (d.Requires.Length > 0 && !items.Contains(d.Requires))
+                // with scene rooms the item may also come from them
+                if (d.Requires.Length > 0 && SceneRooms.Count == 0 && !items.Contains(d.Requires))
                     Add($"Device '{d.Id}' requires '{d.Requires}', which no furniture gives.");
                 foreach (var id in d.Controls.Where(id => room.Find(id) is not (Robot or Door)))
                     Add($"Device '{d.Id}' controls '{id}', which is not a robot or a door of this room.");

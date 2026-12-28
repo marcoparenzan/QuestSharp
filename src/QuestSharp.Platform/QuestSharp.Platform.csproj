@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\QuestSharp.Core\QuestSharp.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="QuestSharp.Platform.Tests" />
   </ItemGroup>
 

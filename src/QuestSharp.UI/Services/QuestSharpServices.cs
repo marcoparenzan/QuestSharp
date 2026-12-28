@@ -59,7 +59,7 @@ public sealed class StoryCatalog
     {
         for (var d = new DirectoryInfo(startDirectory); d is not null; d = d.Parent)
         {
-            var candidate = Path.Combine(d.FullName, "stories");
+            var candidate = Path.Combine(d.FullName, "games");
             if (Directory.Exists(candidate)) return candidate;
         }
         return null;
@@ -92,7 +92,7 @@ public static class QuestSharpServiceExtensions
         var root = options.StoriesRoot
             ?? StoryCatalog.FindStoriesRoot(contentRoot)
             ?? StoryCatalog.FindStoriesRoot(AppContext.BaseDirectory)
-            ?? Path.Combine(contentRoot, "stories");
+            ?? Path.Combine(contentRoot, "games");
         services.AddSingleton(new StoryCatalog(root));
 
         services.AddSingleton<IGameParser>(sp =>

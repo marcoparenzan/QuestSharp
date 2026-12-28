@@ -6,15 +6,6 @@ namespace QuestSharp.Platform;
 // The data of a game made of playable rooms. Logic is English (ids, verbs); texts can be translated.
 // Coordinates are logical pixels on a 960 x 600 screen; (x, y) is the bottom centre of a thing, i.e. where it stands.
 
-/// <summary>The content of <c>game.yaml</c>.</summary>
-public sealed class GameInfo
-{
-    public string Title { get; set; } = "";
-    public string Intro { get; set; } = "";
-    /// <summary>Id of the first room.</summary>
-    public string Start { get; set; } = "";
-}
-
 /// <summary>The content of <c>rooms/{id}/room.yaml</c>.</summary>
 public sealed class RoomDefinition
 {
@@ -23,7 +14,9 @@ public sealed class RoomDefinition
     /// <summary>The folder name; not stored in the file.</summary>
     [YamlIgnore]
     public string Id { get; set; } = "";
-    public string Name { get; set; } = "";
+    /// <summary>See <see cref="RoomTypes"/>; a file without it is a platform room.</summary>
+    [DefaultValue(RoomTypes.Platform), YamlMember(Order = -10)] public string Type { get; set; } = RoomTypes.Platform;
+    [YamlMember(Order = -9)] public string Name { get; set; } = "";
     public string Description { get; set; } = "";
     /// <summary>Told the first time the player enters.</summary>
     public string FirstEnter { get; set; } = "";

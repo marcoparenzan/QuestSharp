@@ -73,7 +73,7 @@ public class StoryTests
     {
         var overlay = new OverlayStorySource(Ep01Tests.Ep01(), new Dictionary<string, string>
         {
-            ["rooms/apartment.bas"] = File.ReadAllText(Path.Combine(Ep01Tests.Ep01().Root, "rooms", "apartment.bas"))
+            ["rooms/apartment/room.bas"] = File.ReadAllText(Path.Combine(Ep01Tests.Ep01().Root, "rooms", "apartment", "room.bas"))
                 .Replace("Capsule 4411, Neo-Kowloon", "Capsule MODIFIED"),
         });
         await using var s = await GameSession.StartAsync(overlay);

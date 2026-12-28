@@ -10,10 +10,11 @@ public sealed class Texts
 {
     private readonly Dictionary<string, string> map = new(StringComparer.Ordinal);
 
-    public Texts(GameFiles files, string? language)
+    public Texts(GameFiles files, string? language, IReadOnlyDictionary<string, string>? more = null)
     {
         Language = string.IsNullOrWhiteSpace(language) ? "en" : language.ToLower(CultureInfo.InvariantCulture);
         if (Language == "en") return;
+        foreach (var (k, v) in more ?? new Dictionary<string, string>()) map[k] = v;
         if (Language == "it")
             foreach (var (k, v) in Italian) map[k] = v;
         if (Language.All(char.IsLetter) && files[$"lang/{Language}.yaml"] is { } text)
@@ -33,6 +34,7 @@ public sealed class Texts
         ["Taken: {0}."] = "Preso: {0}.",
         ["You need: {0}."] = "Ti serve: {0}.",
         ["The door is locked."] = "La porta è chiusa.",
+        ["It wants a code: open it from a terminal with Unlock(code)."] = "Vuole un codice: aprila da un terminale con Unlock(codice).",
         ["The {0} opens."] = "Si apre: {0}.",
         ["The {0} closes."] = "Si chiude: {0}.",
         ["{0} stops."] = "{0} si ferma.",

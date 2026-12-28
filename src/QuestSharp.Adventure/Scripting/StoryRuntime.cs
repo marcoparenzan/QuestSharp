@@ -42,7 +42,8 @@ public sealed class StoryRuntime : IAsyncDisposable
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
     /// <summary>Runs <c>story.bas</c> and discovers the hooks. Throws <see cref="StoryLoadException"/> with located diagnostics.</summary>
-    public static async Task<StoryRuntime> LoadAsync(IStorySource source, GameApi? game = null, string? language = null, CancellationToken ct = default)
+    public static async Task<StoryRuntime> LoadAsync(IStorySource source, GameApi? game = null, string? language = null,
+        CancellationToken ct = default, IReadOnlyCollection<string>? externalRooms = null)
     {
         if (!source.Exists(MainFile))
             throw new StoryLoadException([new(MainFile, 1, 1, 1, true, "CQ0002", $"The story has no {MainFile}.")]);
@@ -69,6 +70,7 @@ public sealed class StoryRuntime : IAsyncDisposable
             throw new StoryLoadException([Describe(ex)]);
         }
 
+        definition.ExternalRooms.UnionWith((externalRooms ?? []).Where(id => !definition.Rooms.ContainsKey(id)));
         var problems = definition.Validate();
         if (problems.Count > 0)
         {
@@ -92,7 +94,7 @@ public sealed class StoryRuntime : IAsyncDisposable
     /// Validates a story without playing it: syntax of every <c>.bas</c> file, then a real load (which also checks references).
     /// Returns an empty list when the story is sound.
     /// </summary>
-    public static async Task<IReadOnlyList<StoryDiagnostic>> CheckAsync(IStorySource source, CancellationToken ct = default)
+    public static async Task<IReadOnlyList<StoryDiagnostic>> CheckAsync(IStorySource source, CancellationToken ct = default, IReadOnlyCollection<string>? externalRooms = null)
     {
         var found = new List<StoryDiagnostic>();
         var parser = new ScriptParser();
@@ -105,9 +107,9 @@ public sealed class StoryRuntime : IAsyncDisposable
 
         try
         {
-            await using var rt = await LoadAsync(source, null, null, ct);
+            await using var rt = await LoadAsync(source, null, null, ct, externalRooms);
             foreach (var code in AvailableLanguages(source).Where(c => source.Exists($"lang/{c}.bas")))
-                found.AddRange(await CheckLanguageAsync(source, rt.Definition, code, ct));
+                found.AddRange(await CheckLanguageAsync(source, rt.Definition, code, externalRooms, ct));
         }
         catch (StoryLoadException ex) { found.AddRange(ex.Diagnostics); }
         return found;
@@ -118,12 +120,12 @@ public sealed class StoryRuntime : IAsyncDisposable
     /// translate: the intro, the titles and descriptions of rooms, the names and descriptions of entities.
     /// Texts spoken by hooks (<c>g.Say</c>) are only known at run time, see <see cref="Localizer.Missing"/>.
     /// </summary>
-    private static async Task<IReadOnlyList<StoryDiagnostic>> CheckLanguageAsync(IStorySource source, StoryDefinition def, string code, CancellationToken ct)
+    private static async Task<IReadOnlyList<StoryDiagnostic>> CheckLanguageAsync(IStorySource source, StoryDefinition def, string code, IReadOnlyCollection<string>? externalRooms, CancellationToken ct)
     {
         var file = $"lang/{code}.bas";
         try
         {
-            await using var rt = await LoadAsync(source, null, code, ct);
+            await using var rt = await LoadAsync(source, null, code, ct, externalRooms);
             var texts = rt.Pack.Texts;
             var declared = new List<string> { def.Intro };
             foreach (var r in def.Rooms.Values) { declared.Add(r.Title); declared.Add(r.Description); }

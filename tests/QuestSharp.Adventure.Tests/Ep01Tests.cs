@@ -5,10 +5,10 @@ using QuestSharp.Adventure.Story;
 
 namespace QuestSharp.Adventure.Tests;
 
-/// <summary>Plays the real first episode (stories/ep01-ghost-in-the-grid) end to end.</summary>
+/// <summary>Plays the real first episode (stories/ghost-in-the-grid) end to end.</summary>
 public class Ep01Tests
 {
-    internal static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ep01-ghost-in-the-grid"));
+    internal static DirectoryStorySource Ep01() => new DirectoryStorySource(RepositoryPaths.Story("ghost-in-the-grid"));
 
     private static async Task<(GameSession S, List<string> Log)> Start(string language = "en")
     {

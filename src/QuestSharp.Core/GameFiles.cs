@@ -1,4 +1,4 @@
-namespace QuestSharp.Platform;
+namespace QuestSharp;
 
 /// <summary>
 /// The text files of a game folder, by relative path with forward slashes. Everything the runtime needs is text,
@@ -50,12 +50,14 @@ public sealed class GameFiles
 /// <summary>The games available on disk: the folders that contain a <c>game.yaml</c>.</summary>
 public sealed class GameCatalog(string root)
 {
+    public const string MainFile = "game.yaml";
+
     public string Root { get; } = Path.GetFullPath(root);
 
     public IReadOnlyList<string> Names() =>
         !Directory.Exists(Root) ? [] :
         Directory.EnumerateDirectories(Root)
-            .Where(d => File.Exists(Path.Combine(d, GameDefinition.MainFile)))
+            .Where(d => File.Exists(Path.Combine(d, MainFile)))
             .Select(d => Path.GetFileName(d)!)
             .Order(StringComparer.OrdinalIgnoreCase).ToList();
 

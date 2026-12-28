@@ -3,11 +3,16 @@ namespace QuestSharp.Adventure.Play;
 /// <summary>Everything that changes while playing. Plain data: serialisable and cheap to clone.</summary>
 public sealed class GameState
 {
+    private readonly SharedState shared;
+
+    public GameState() : this(new SharedState()) { }
+    public GameState(SharedState shared) => this.shared = shared;
+
     public string RoomId { get; set; } = "";
     public string PreviousRoomId { get; set; } = "";
-    public List<string> Inventory { get; } = [];
+    public List<string> Inventory => shared.Inventory;
     public Dictionary<string, List<string>> RoomContents { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public HashSet<string> Flags { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public HashSet<string> Flags => shared.Flags;
     public int Moves { get; set; }
     public bool Ended { get; set; }
     public bool Won { get; set; }
@@ -36,4 +41,12 @@ public sealed record GameStartOptions
     public bool ShowIntro { get; init; } = true;
     /// <summary>Language of the texts the player reads and types: "en" (default), a built-in code ("it") or any code with a <c>lang/{code}.bas</c> file in the story.</summary>
     public string Language { get; init; } = "en";
+    /// <summary>Inventory and flags to share with rooms played by another engine; null: the session has its own.</summary>
+    public SharedState? Shared { get; init; }
+    /// <summary>Rooms of the game that the story does not declare: going there sets <c>GameSession.Departure</c>.</summary>
+    public IReadOnlyCollection<string> ExternalRooms { get; init; } = [];
+    /// <summary>Run <c>OnStart</c> but put the player nowhere: they begin in an external room.</summary>
+    public bool Nowhere { get; init; }
+    /// <summary>More translations (English text: translation), added before the first line is told.</summary>
+    public IReadOnlyDictionary<string, string>? Texts { get; init; }
 }

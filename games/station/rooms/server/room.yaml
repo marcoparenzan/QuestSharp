@@ -34,7 +34,7 @@ devices:
   controls: [sentry1, sentry2, vault]
   program: |
     ' Mainframe. Reachable: Room.Robot("sentry1"), Room.Robot("sentry2"), Room.Door("vault")
-    ' Debug(value) shows a value while you work on a program.
+    ' Robot: Stop() Start()   Door: Open() Close() Unlock(code)   Debug(value) shows a value.
 doors:
 - { id: west, name: corridor, x: 36, y: 560, to: lab, open: true, arrive: { x: 870, y: 560 }, description: The way back to the laboratory. }
 - { id: vault, name: vault, x: 920, y: 560, to: exit, code: 385, description: The vault door has a numeric lock. }
