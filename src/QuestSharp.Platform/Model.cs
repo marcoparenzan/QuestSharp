@@ -20,6 +20,9 @@ public sealed class RoomDefinition
     public string Description { get; set; } = "";
     /// <summary>Told the first time the player enters.</summary>
     public string FirstEnter { get; set; } = "";
+    /// <summary>Optional key for an illustrated backdrop in the platform renderer.</summary>
+    [DefaultValue("")]
+    public string Backdrop { get; set; } = "";
     public Point Spawn { get; set; } = new();
     public List<Platform> Platforms { get; set; } = [];
     public List<Robot> Robots { get; set; } = [];
@@ -63,6 +66,9 @@ public abstract class Element
 /// <summary>Patrols between <see cref="From"/> and <see cref="To"/>; touching it sends the player back to the spawn point.</summary>
 public sealed class Robot : Element
 {
+    /// <summary>Look of the robot: empty (sentry), cleaner or drone.</summary>
+    [DefaultValue("")]
+    public string Kind { get; set; } = "";
     public double From { get; set; }
     public double To { get; set; }
     [DefaultValue(90d)] public double Speed { get; set; } = 90;

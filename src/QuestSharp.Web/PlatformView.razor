@@ -2,53 +2,102 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="flex h-full min-h-0 w-full flex-col gap-2 bg-void p-2 font-mono text-sm text-slate-200 lg:flex-row">
-    <div class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center">
-        <canvas @ref="canvas" width="960" height="600" class="pixel max-h-full w-full max-w-full rounded border border-neon-cyan/30 object-contain"></canvas>
+<div class="station">
+    <div class="layout">
+        <header class="masthead">
+            <h1>@Game.Title</h1>
+            <h2 class="location">@T(Game.Platform.Room.Name)</h2>
+        </header>
 
-        @if (Game.Platform.Console is { } console)
-        {
-            <div class="absolute inset-4 flex flex-col gap-2 rounded border border-neon-green/60 bg-black/95 p-3" @onkeydown="OnConsoleKey">
-                <div class="flex items-center gap-2">
-                    <span class="text-neon-green">@Game.Platform.NameOf(console)</span>
-                    <span class="text-xs text-neon-green/60">Room: @string.Join(", ", console.Controls) · @(console.PausesWorld ? "the room waits" : "the room keeps moving")</span>
-                    <button class="ml-auto rounded border border-neon-green/60 px-3 py-1 text-neon-green hover:bg-neon-green/10" @onclick="Run">Run (Ctrl+Enter)</button>
-                    <button class="rounded border border-neon-pink/60 px-3 py-1 text-neon-pink hover:bg-neon-pink/10" @onclick="Close">Close (Esc)</button>
-                </div>
-                <CodeArea @ref="editor" @bind-Value="program" Label="Program" Class="flex-1 border-neon-green/30 bg-black text-neon-green" />
-                <div class="thin-scroll h-24 overflow-y-auto whitespace-pre-wrap text-neon-cyan">
-                    @foreach (var line in output)
+        <section class="stage">
+            <div class="screen">
+                <canvas @ref="canvas" width="960" height="600" class="pixel" aria-label="@T("Game view")"></canvas>
+                @if (Game.Platform.Console is { } console)
+                {
+                    <section class="terminal" aria-label="@Game.Platform.NameOf(console)" @onkeydown="OnConsoleKey">
+                        <div class="terminal-bar">
+                            <h3>@Game.Platform.NameOf(console)</h3>
+                            <div class="terminal-actions">
+                                <button type="button" class="run" @onclick="Run">@T("Run") <kbd>Ctrl+Enter</kbd></button>
+                                <button type="button" @onclick="Close">@T("Close") <kbd>Esc</kbd></button>
+                            </div>
+                            <p>
+                                @if (console.Controls.Count > 0)
+                                {
+                                    <span>@T("Controls") <code>@string.Join(", ", console.Controls)</code></span>
+                                }
+                                <span>@T(console.PausesWorld ? "Room paused" : "Room active")</span>
+                            </p>
+                        </div>
+                        <div class="editor">
+                            <CodeArea @ref="editor" @bind-Value="program" Label="@T("Program")" />
+                        </div>
+                        <div class="terminal-output thin-scroll" role="log" aria-label="@T("Program output")">
+                            @foreach (var line in output)
+                            {
+                                <div>@line</div>
+                            }
+                        </div>
+                    </section>
+                }
+            </div>
+            <ul class="controls">
+                <li><kbd>←</kbd> <kbd>→</kbd> @T("Move")</li>
+                <li><kbd>↑</kbd> <kbd>@T("Space")</kbd> @T("Jump")</li>
+                <li><kbd>E</kbd> @T("Use")</li>
+                <li>@T("Click to walk or act")</li>
+            </ul>
+        </section>
+
+        <aside class="instrument">
+            <div class="actions" role="group" aria-label="@T("Actions")">
+                @foreach (var v in Verbs)
+                {
+                    <button type="button" aria-pressed="@(verb == v ? "true" : "false")"
+                            @onclick="() => verb = verb == v ? null : v">@Label(v)</button>
+                }
+            </div>
+            <div class="journal">
+                <h3>@T("Room log")</h3>
+                <div @ref="logBox" class="history thin-scroll" role="log" aria-label="@T("Room log")">
+                    @foreach (var line in Game.Log)
                     {
-                        <div>@line</div>
+                        if (line.Kind == "room")
+                        {
+                            // the heading, then the description a scene room puts in the same entry
+                            var parts = line.Text.Split('\n', 2);
+                            <p><span class="room-entry">@parts[0]</span>@(parts.Length > 1 ? "\n" + parts[1] : "")</p>
+                        }
+                        else
+                        {
+                            <p>@line.Text</p>
+                        }
                     }
                 </div>
             </div>
-        }
+            <div class="inventory">
+                <h3>@T("Inventory")</h3>
+                @if (Game.InventoryNames.Any())
+                {
+                    <ul>
+                        @foreach (var item in Game.InventoryNames)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span>@T("Empty")</span>
+                }
+            </div>
+            <form class="command" @onsubmit="Submit">
+                <input aria-label="@T("Command")" placeholder="@T("Type a command")" autocomplete="off"
+                       @bind="command" @bind:event="oninput" />
+                <button type="submit">@T("Enter")</button>
+            </form>
+        </aside>
     </div>
-
-    <aside class="flex min-h-0 w-full flex-col gap-2 lg:w-80">
-        <h1 class="text-lg font-bold tracking-widest text-neon-pink">@Game.Title</h1>
-        <div class="flex flex-wrap gap-1">
-            @foreach (var v in Verbs)
-            {
-                <button class="rounded border px-2 py-1 @(verb == v ? "border-neon-yellow text-neon-yellow" : "border-neon-cyan/40 text-neon-cyan")"
-                        aria-pressed="@(verb == v ? "true" : "false")" @onclick="() => verb = verb == v ? null : v">@Label(v)</button>
-            }
-        </div>
-        <div @ref="logBox" class="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto rounded border border-neon-cyan/20 bg-panel/70 p-2" aria-live="polite">
-            @foreach (var line in Game.Log)
-            {
-                <p class="whitespace-pre-wrap">@line.Text</p>
-            }
-        </div>
-        <div class="text-xs text-neon-yellow/80">@string.Join(" · ", Game.InventoryNames)</div>
-        <form @onsubmit="Submit" class="flex gap-1">
-            <input class="min-w-0 flex-1 rounded border border-neon-green/50 bg-black px-2 py-1 text-neon-green outline-none"
-                   aria-label="Command" placeholder="search the cabinet" autocomplete="off" @bind="command" @bind:event="oninput" />
-            <button type="submit" class="rounded border border-neon-pink/60 px-3 text-neon-pink">Enter</button>
-        </form>
-        <p class="text-xs text-slate-400">← → move · Space/↑ jump · E use · click: walk or act</p>
-    </aside>
 </div>
 
 @code {
@@ -69,9 +118,8 @@
     private int shown = -1;
     private bool scroll = true, focusEditor;
 
-    private string Label(string v) => Game.Language == "it"
-        ? v switch { PlatformVerbs.Examine => "Esamina", PlatformVerbs.Search => "Cerca", PlatformVerbs.Use => "Usa", _ => "Apri" }
-        : char.ToUpperInvariant(v[0]) + v[1..];
+    private string T(string text) => Game.T(text);
+    private string Label(string v) => T(char.ToUpperInvariant(v[0]) + v[1..]);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

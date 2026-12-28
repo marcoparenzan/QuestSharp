@@ -152,8 +152,9 @@ registry: adding an effect = one class and one line), `SceneRenderer` (loop, fad
 Logical resolution 960×600 (16:10), scaled by CSS. Blazor keeps one `GameCanvas` per canvas and hands it the snapshot
 after every turn.
 
-Platform rooms have their own renderer, `platform.js`: it owns the animation loop, asks .NET for one frame, draws it
-and asks for the next. Their art is drawn in code.
+Platform rooms have their own renderer: `platform.js` owns the animation loop and input (asks .NET for one frame, then the
+next), and `room-painter.js` draws it. Characters and objects are drawn in code; a room may name a `backdrop`, an image
+in `QuestSharp.Web/wwwroot/art` listed in `room-painter.js`.
 
 ## The retro looks
 

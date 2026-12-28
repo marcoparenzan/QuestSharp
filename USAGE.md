@@ -272,7 +272,8 @@ QBSharp has VB syntax but is not VB.NET (full specification: `docs/qbsharp/SPEC.
 ### Platform rooms
 
 `rooms/<id>/room.yaml` describes the room: `name`, `description`, `spawn`, `platforms`, `robots`, `furniture`,
-`devices`, `doors`. The screen is 960 x 600; `x`, `y` are where a thing stands (bottom centre). A jump reaches about
+`devices`, `doors`, and optionally `backdrop` (`station-lab`, `station-server`); a robot may set `kind: cleaner` or
+`drone`. The screen is 960 x 600; `x`, `y` are where a thing stands (bottom centre). A jump reaches about
 100 pixels, so put platforms about 90 apart. A door leads to a room id or to `exit` (the game is won); `code` makes it
 need `Unlock(code)`. A device of kind `terminal` opens the console (`controls`, `pausesWorld`, `program`, `requires`);
 any other kind calls `OnUse`. The optional `room.bas` can declare `Function OnEnter(room)` and

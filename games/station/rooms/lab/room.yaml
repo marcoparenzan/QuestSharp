@@ -1,4 +1,5 @@
 name: Laboratory
+backdrop: station-lab
 description: A cleaning robot sweeps the floor. It does not care who is standing on it.
 spawn: { x: 90, y: 560 }
 platforms:
@@ -7,7 +8,7 @@ platforms:
 - { x: 380, y: 380, width: 240 }
 - { x: 660, y: 290, width: 220 }
 robots:
-- { id: unit7, name: robot, x: 600, y: 560, from: 350, to: 800, speed: 100, description: A squat cleaning robot with a dented shell. }
+- { id: unit7, name: robot, kind: cleaner, x: 600, y: 560, from: 350, to: 800, speed: 100, description: A squat cleaning robot with a dented shell. }
 furniture:
 - id: desk
   name: desk

@@ -441,11 +441,15 @@ public sealed class PlatformGame
     {
         var sprites = Room.Elements().Select(e => e switch
         {
-            Door d => new Sprite(e.Id, "door", "", e.X, e.Y, IsOpen(d) ? "open" : "", NameOf(e)),
+            Door d => new Sprite(e.Id, "door", d.Code.HasValue ? "vault" : "", e.X, e.Y, IsOpen(d) ? "open" : "", NameOf(e)),
             Furniture f => new Sprite(e.Id, "furniture", f.Kind, e.X, e.Y, state.Searched.Contains(e.Id) ? "searched" : "", NameOf(e), Progress: searching == f ? progress : 0),
             Device d => new Sprite(e.Id, "device", d.Kind, e.X, e.Y, "", NameOf(e)),
-            _ => new Sprite(e.Id, "robot", "", state.Robots[e.Id].X, e.Y, state.Robots[e.Id].Stopped ? "stopped" : "", NameOf(e), state.Robots[e.Id].Facing),
+            Robot r => new Sprite(e.Id, "robot", r.Kind, state.Robots[e.Id].X, e.Y, state.Robots[e.Id].Stopped ? "stopped" : "", NameOf(e), state.Robots[e.Id].Facing),
+            _ => throw new InvalidOperationException($"Unknown room element '{e.Id}'."),
         }).ToList();
-        return new(Room.Id, Room.Platforms, sprites, new(x, y, facing, walking, !grounded), Revision);
+        return new(Room.Id, Room.Platforms, sprites, new(x, y, facing, walking, !grounded), Revision)
+        {
+            Backdrop = Room.Backdrop,
+        };
     }
 }
