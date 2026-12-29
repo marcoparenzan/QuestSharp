@@ -113,6 +113,62 @@ public sealed class PlatformGame
         while (pending.TryDequeue(out var action)) await action();
     }
 
+    // ---- save and load ----
+
+    /// <summary>
+    /// What this game would need to go on from here. A search in progress, a walk ordered by a click and an open
+    /// console are not kept. Inventory and flags belong to <see cref="SharedState"/>.
+    /// </summary>
+    public PlatformSave Save() => new()
+    {
+        RoomId = Room?.Id,
+        X = x, Y = y, Vy = vy, Grounded = grounded, Facing = facing,
+        Rooms = states.ToDictionary(s => s.Key, s => new RoomSave
+        {
+            Robots = s.Value.Robots.ToDictionary(r => r.Key, r => new RobotState { X = r.Value.X, Facing = r.Value.Facing, Stopped = r.Value.Stopped }),
+            Searched = [.. s.Value.Searched],
+            Doors = new(s.Value.Doors),
+        }),
+        Won = Won, PlayTime = PlayTime, Caught = Caught,
+    };
+
+    /// <summary>Puts the game back where <see cref="Save"/> was taken. No hook runs; the log starts empty.</summary>
+    public void Restore(PlatformSave save)
+    {
+        if (save.RoomId is not null && !Definition.Rooms.ContainsKey(save.RoomId)) throw new ArgumentException($"There is no platform room '{save.RoomId}'.");
+
+        states.Clear();
+        foreach (var (id, saved) in save.Rooms)
+        {
+            if (!Definition.Rooms.TryGetValue(id, out var room)) continue;
+            var known = states[room.Id] = new RoomState();
+            foreach (var robot in room.Robots)
+            {
+                var r = saved.Robots.GetValueOrDefault(robot.Id);
+                // the patrol may have been edited since the game was saved
+                known.Robots[robot.Id] = r is null
+                    ? new() { X = robot.X }
+                    : new() { X = Math.Clamp(r.X, Math.Min(robot.From, robot.To), Math.Max(robot.From, robot.To)), Facing = r.Facing, Stopped = r.Stopped };
+            }
+            known.Searched.UnionWith(saved.Searched);
+            foreach (var (door, open) in saved.Doors) known.Doors[door] = open;
+        }
+
+        pending.Clear();
+        log.Clear();
+        Room = save.RoomId is null ? null! : Definition.Rooms[save.RoomId];
+        state = save.RoomId is null ? null! : states.TryGetValue(Room.Id, out var current) ? current : throw new ArgumentException($"The save has no state for the room '{Room.Id}'.");
+        (x, y, vy, grounded, facing, walking) = (save.X, save.Y, save.Vy, save.Grounded, save.Facing, false);
+        order = null;
+        StopSearching();
+        Console = null;
+        Departure = null;
+        useHeld = true;
+        grace = 1.5;
+        (Won, PlayTime, Caught) = (save.Won, save.PlayTime, save.Caught);
+        Revision++;
+    }
+
     // ---- simulation ----
 
     public void Tick(double seconds, Input input)

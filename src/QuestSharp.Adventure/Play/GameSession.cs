@@ -83,6 +83,38 @@ public sealed class GameSession : IAsyncDisposable
         lines.Clear();
     }
 
+    // ---- save and load ----
+
+    /// <summary>What this session would need to go on from here; inventory and flags belong to <see cref="SharedState"/>.</summary>
+    public SceneSave Save() => new()
+    {
+        RoomId = State.RoomId,
+        PreviousRoomId = State.PreviousRoomId,
+        Departure = Departure,
+        RoomContents = State.RoomContents.ToDictionary(r => r.Key, r => r.Value.ToList()),
+        Moves = State.Moves,
+        Ended = State.Ended,
+        Won = State.Won,
+    };
+
+    /// <summary>
+    /// Puts the session back where <see cref="Save"/> was taken. No hook runs. What the story no longer declares is
+    /// dropped; rooms added since keep their initial contents.
+    /// </summary>
+    public void Restore(SceneSave save)
+    {
+        pendingMoves.Clear();
+        lines.Clear();
+        State.RoomId = save.RoomId;
+        State.PreviousRoomId = save.PreviousRoomId;
+        Departure = save.Departure;
+        foreach (var (room, contents) in save.RoomContents)
+            if (Story.Rooms.ContainsKey(room)) State.RoomContents[room] = [.. contents.Where(Story.Entities.ContainsKey)];
+        State.Moves = save.Moves;
+        State.Ended = save.Ended;
+        State.Won = save.Won;
+    }
+
     // ---- public turn API ----
 
     /// <summary>Brings the player back from an external room into a room of the story. Returns what is told.</summary>

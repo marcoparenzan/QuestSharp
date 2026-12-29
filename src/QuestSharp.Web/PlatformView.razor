@@ -30,7 +30,7 @@
                             </p>
                         </div>
                         <div class="editor">
-                            <CodeArea @ref="editor" @bind-Value="program" Label="@T("Program")" />
+                            <CodeArea @ref="editor" @bind-Value="program" @bind-Value:after="Keep" Label="@T("Program")" />
                         </div>
                         <div class="terminal-output thin-scroll" role="log" aria-label="@T("Program output")">
                             @foreach (var line in output)
@@ -104,6 +104,8 @@
     [Parameter, EditorRequired] public QuestGame Game { get; set; } = null!;
     /// <summary>What the player wrote on each terminal; it outlives the view.</summary>
     [Parameter, EditorRequired] public Dictionary<string, string> Programs { get; set; } = null!;
+    /// <summary>Stops the clock, while a menu covers the room.</summary>
+    [Parameter] public bool Paused { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private static readonly string[] Verbs = [PlatformVerbs.Examine, PlatformVerbs.Search, PlatformVerbs.Use, PlatformVerbs.Open];
@@ -149,6 +151,7 @@
     [JSInvokable]
     public async Task<Frame?> Step(double seconds, bool left, bool right, bool jump, bool use)
     {
+        if (Paused) return null;
         var frame = await Game.TickAsync(seconds, new Input(left, right, jump, use));
         if (Game.Revision != shown) await Changed();
         return frame;
@@ -195,6 +198,12 @@
         scroll = true;
         StateHasChanged();
         if (Game.InScene || Game.Ended) await OnChanged.InvokeAsync();
+    }
+
+    // so that a saved game has the program as it is being written
+    private void Keep()
+    {
+        if (openConsole is not null) Programs[openConsole] = program;
     }
 
     private async Task Run()

@@ -47,7 +47,7 @@ Known things, limits and questions still unanswered. Each one says what happens 
 | # | Limit | Note |
 |---|---|---|
 | P1 | Typed commands in platform rooms use a small rule-based parser (English and Italian), not Decision-1. | `/decide` now exists and could be used. |
-| P2 | No save and load: reloading the page restarts the game. | |
+| P2 | Saves live only in the browser's local storage: no export, nothing shared between browsers or computers. The menu and the automatic save are not covered by automated tests (engine save/restore is). | Export and import of a save as a file. |
 | P3 | Characters and objects are drawn by `room-painter.js`; only two built-in backdrops are images. A game cannot bring its own images, sounds or video. | Load backdrops from the game's `assets`. |
 | P4 | The designer canvas is a fixed 960 pixels and scrolls in a narrow window. | |
 | P5 | Rewriting a YAML file from the designer loses its comments (untouched files keep them). | |

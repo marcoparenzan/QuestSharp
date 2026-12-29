@@ -37,14 +37,13 @@ Mission* (original art), with terminals where the player writes programs. The di
 - [x] **One game, two room types**: scene and platform rooms in the same game folder, with common inventory and flags
   (`QuestSharp.Core`, `QuestSharp.Runtime`).
 - [x] **One Player**, running the game in the browser, and **one Studio** with an editor per room type.
-- [ ] Save and load, sprites and backgrounds from files, sound, elevators.
+- [x] **Save and load** in the Player: automatic save and three slots, kept in the browser.
+- [ ] Sprites and backgrounds from files, sound, elevators.
 - [ ] Later: signal analysis with ScienceSharp, programs that keep running in a room, Studio operations for Ralf, MIDI
   music, mini-games nested in devices.
 
 ## Engine improvements
 
-- [ ] **Save and load** of the game (`GameState` is already plain data: it needs serialisation, slots, and the room
-  flags on restart).
 - [ ] **Diagnostics with a precise position** for reference errors (today `CQ0001` points to `story.bas(1,1)`): have
   the builders record the file and line of the declaration.
 - [ ] **Translation panel in the Studio**: a table of every translatable text (extracted statically, including `g.Say`

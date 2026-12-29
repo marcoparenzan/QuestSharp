@@ -81,5 +81,17 @@ public sealed class Texts
         ["Room active"] = "Stanza attiva",
         ["Program"] = "Programma",
         ["Program output"] = "Output del programma",
+        ["Save / Load"] = "Salva / Carica",
+        ["Saved games"] = "Partite salvate",
+        ["Automatic"] = "Automatico",
+        ["Slot {0}"] = "Posizione {0}",
+        ["Save"] = "Salva",
+        ["Load"] = "Carica",
+        ["New game"] = "Nuova partita",
+        ["Click again to start over"] = "Clicca ancora per ricominciare",
+        ["Game saved."] = "Partita salvata.",
+        ["Game loaded."] = "Partita caricata.",
+        ["The game could not be saved."] = "Non è stato possibile salvare la partita.",
+        ["This saved game does not match the game any more."] = "Questa partita salvata non corrisponde più al gioco.",
     };
 }

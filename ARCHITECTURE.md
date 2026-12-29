@@ -52,6 +52,18 @@ exit to a room of the other type ─► the engine sets Departure ─► QuestGa
 Each engine is told which rooms belong to the other, so that exits towards them are valid. The interfaces stay
 different on purpose: a scene is a turn (`SubmitAsync`), a platform room is a loop (`TickAsync`).
 
+## Saving
+
+Game state is plain data, so a save is a copy of it: `QuestGame.Save()` returns a `GameSave` (shared inventory and flags,
+log, time) with a `SceneSave` from the scene engine and a `PlatformSave` from the platform engine. `Restore` is applied to
+a freshly started game and overwrites whatever the start did; no hook runs again. It checks that the save fits the game
+before changing anything. `QuestGame.Busy` marks the moments (a command, a frame, a program) when there is nothing
+consistent to save.
+
+Where a save goes is the view's business: `QuestView`, when given a `SaveKey`, keeps `SaveSlot`s (a `GameSave` plus the
+terminal programs) in the browser's local storage, and writes the automatic one every two seconds and after each turn.
+The Player passes a key; the Studio's Play does not.
+
 ## The scripting of a scene room
 
 `story.bas` is an ordinary QBSharp script run with two global objects: **`Story`** (to *declare*) and **`Game`** (to

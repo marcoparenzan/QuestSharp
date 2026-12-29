@@ -77,6 +77,23 @@ public class QuestGameTests
         Assert.Contains("Un ingresso angusto", Text(game));
     }
 
+    [Theory]
+    [InlineData("hatch")]
+    [InlineData("botola")]
+    public async Task A_program_may_name_things_in_either_language(string name)
+    {
+        await using var game = await QuestGame.StartAsync(Files("crossing"),
+            new() { Language = "it", StartRoom = "shaft", Inventory = ["fuse"] });
+        await Hold(game, 0.5);
+        await WalkTo(game, 260);
+        await Hold(game, 0.05, jump: true);
+        await Hold(game, 0.9);
+        await game.SubmitAsync("usa pannello");
+        await game.RunProgramAsync($"Room.Door(\"{name}\").Open()");
+
+        Assert.True(game.Platform.IsOpen(game.Platform.Room.Doors.Single(d => d.Id == "hatch")), Text(game));
+    }
+
     [Fact]
     public async Task The_episode_can_be_won_through_the_common_runtime()
     {

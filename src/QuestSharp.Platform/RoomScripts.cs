@@ -24,17 +24,28 @@ public sealed class RoomApi
     public void Debug(object? value) => game.Trace(Text(value));
 
     private static string Text(object? value) => Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
-    public RobotApi Robot(string id) => new(game, game.RobotState(Check(id)), Check(id));
-    public DoorApi Door(string id) => new(game, Check(id));
-    public bool Has(string item) => game.Inventory.Contains(item, StringComparer.OrdinalIgnoreCase);
+    public RobotApi Robot(string name)
+    {
+        var id = Check(name);
+        return new(game, game.RobotState(id), id);
+    }
+    public DoorApi Door(string name) => new(game, Check(name));
+    /// <summary>By id or by the name the player reads.</summary>
+    public bool Has(string item) => game.Inventory.Any(i => Same(i, item) || Same(game.Texts.T(i), item));
     /// <summary>Flags are shared with every room of the game.</summary>
     public bool Flag(string name) => game.Flags.Contains(name);
     public void SetFlag(string name) => game.Flags.Add(name);
     public void ClearFlag(string name) => game.Flags.Remove(name);
 
-    private string Check(string id)
+    private static bool Same(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
+
+    // a program may name a thing as the code does (its id) or as the player reads it; returns the id
+    private string Check(string name)
     {
-        if (allowed is not null && !allowed.Contains(id)) throw new InvalidOperationException($"'{id}' is not reachable from this terminal.");
+        var found = game.Room.Find(name)
+            ?? game.Room.Elements().FirstOrDefault(e => Same(e.Name, name) || Same(game.NameOf(e), name));
+        var id = found?.Id ?? name;
+        if (allowed is not null && !allowed.Contains(id)) throw new InvalidOperationException($"'{name}' is not reachable from this terminal.");
         return id;
     }
 }

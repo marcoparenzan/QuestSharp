@@ -30,3 +30,8 @@ export function createCanvas(canvas, assetBase) { return new GameCanvas(canvas, 
 export function scrollToBottom(el) { if (el) el.scrollTop = el.scrollHeight; }
 
 export function focus(el) { el?.focus(); }
+
+// saved games; a browser may refuse storage (private windows, full quota): the caller is told
+export function loadSave(key) { try { return localStorage.getItem(key); } catch { return null; } }
+
+export function storeSave(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } }

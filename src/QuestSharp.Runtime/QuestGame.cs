@@ -33,6 +33,8 @@ public sealed class QuestGame : IAsyncDisposable
     private readonly SharedState shared = new();
     private PlatformGame platform = null!;
     private int platformRead;
+    private int working;
+    private TimeSpan played;   // before the save this game was restored from
 
     private QuestGame(GameDefinition definition) => Definition = definition;
 
@@ -51,10 +53,12 @@ public sealed class QuestGame : IAsyncDisposable
     public bool Won => platform.Won || Scene?.State.Won == true;
     public bool Ended => platform.Won || Scene?.State.Ended == true;
     /// <summary>Time since the start, stopped when the game ends.</summary>
-    public TimeSpan Elapsed => clock.Elapsed;
+    public TimeSpan Elapsed => played + clock.Elapsed;
     public int Moves => Scene?.State.Moves ?? 0;
     public int Caught => platform.Caught;
     public IEnumerable<string> InventoryNames => shared.Inventory.Select(i => Scene?.Story.Entities.ContainsKey(i) == true ? Scene.NameOf(i) : T(i));
+    /// <summary>True while a command, a frame or a program is running: not the moment to save.</summary>
+    public bool Busy => working > 0;
     /// <summary>Changes when the log, the room or the console change.</summary>
     public int Revision { get; private set; }
 
@@ -112,11 +116,79 @@ public sealed class QuestGame : IAsyncDisposable
         return game;
     }
 
+    private const int SavedLines = 200;
+
+    /// <summary>The play-through as it is now. Not while <see cref="Busy"/>.</summary>
+    public GameSave Save()
+    {
+        if (Busy) throw new InvalidOperationException("The game cannot be saved while it is running a command.");
+        return new()
+        {
+            Game = Definition.Info.Title,
+            RoomType = RoomType,
+            RoomId = RoomId,
+            Inventory = [.. shared.Inventory],
+            Flags = [.. shared.Flags],
+            Log = [.. log.TakeLast(SavedLines)],
+            ElapsedSeconds = Elapsed.TotalSeconds,
+            Scene = Scene?.Save(),
+            Platform = platform.Save(),
+        };
+    }
+
+    /// <summary>
+    /// Replaces this play-through with a saved one of the same game. No hook runs again. Throws, leaving the game as it
+    /// was, when the save does not fit the game as it is now.
+    /// </summary>
+    public void Restore(GameSave save)
+    {
+        if (Busy) throw new InvalidOperationException("A game cannot be loaded while it is running a command.");
+        var inScene = save.RoomType == RoomTypes.Scene;
+        var fits = save.Version == GameSave.CurrentVersion
+            && save.Game == Definition.Info.Title
+            && (inScene
+                ? Scene is not null && save.Scene?.RoomId == save.RoomId && Definition.SceneRooms.Contains(save.RoomId)
+                : save.RoomType == RoomTypes.Platform && save.Platform.RoomId == save.RoomId && Definition.Rooms.ContainsKey(save.RoomId))
+            && (Scene is null || save.Scene is not null)
+            && (save.Platform.RoomId is null || (Definition.Rooms.ContainsKey(save.Platform.RoomId) && save.Platform.Rooms.ContainsKey(save.Platform.RoomId)));
+        if (!fits) throw new ArgumentException("The saved game does not match this game.");
+
+        platform.Restore(save.Platform);
+        Scene?.Restore(save.Scene!);
+        shared.Inventory.Clear();
+        shared.Inventory.AddRange(save.Inventory);
+        shared.Flags.Clear();
+        shared.Flags.UnionWith(save.Flags);
+        log.Clear();
+        log.AddRange(save.Log);
+        platformRead = 0;
+        platformRevision = platform.Revision;
+        RoomType = save.RoomType;
+        LastParser = "";
+        played = TimeSpan.FromSeconds(save.ElapsedSeconds);
+        if (Ended) clock.Reset();
+        else clock.Restart();
+        Revision++;
+    }
+
+    // marks the game busy until disposed
+    private Work Working()
+    {
+        working++;
+        return new(this);
+    }
+
+    private readonly struct Work(QuestGame game) : IDisposable
+    {
+        public void Dispose() => game.working--;
+    }
+
     /// <summary>A typed command, in whatever room the player is.</summary>
     public async Task SubmitAsync(string input, CancellationToken ct = default)
     {
         input = input.Trim();
         if (input.Length == 0) return;
+        using var work = Working();
         Add("user", "> " + input);
         if (InScene)
         {
@@ -140,6 +212,7 @@ public sealed class QuestGame : IAsyncDisposable
     public async Task<Frame?> TickAsync(double seconds, Input input)
     {
         if (InScene) return null;
+        using var work = Working();
         platform.Tick(seconds, input);
         await platform.FlushAsync();
         ReadPlatform();
@@ -150,6 +223,7 @@ public sealed class QuestGame : IAsyncDisposable
     public async Task ClickAsync(double x, double y, string? verb = null)
     {
         if (InScene) return;
+        using var work = Working();
         platform.Click(x, y, verb);
         await platform.FlushAsync();
         ReadPlatform();
@@ -160,6 +234,7 @@ public sealed class QuestGame : IAsyncDisposable
     public async Task<IReadOnlyList<string>> RunProgramAsync(string program)
     {
         if (InScene) return [];
+        using var work = Working();
         var output = await platform.RunProgramAsync(program);
         ReadPlatform();
         await SettleAsync();

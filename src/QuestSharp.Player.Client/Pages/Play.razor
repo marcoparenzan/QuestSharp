@@ -20,7 +20,7 @@
     }
     else
     {
-        <QuestView @key="key" Start="Start" AssetBase="@($"games/{Uri.EscapeDataString(name)}/assets")" Graphics="@look" Retro="Retro" />
+        <QuestView @key="key" Start="Start" SaveKey="@name" AssetBase="@($"games/{Uri.EscapeDataString(name)}/assets")" Graphics="@look" Retro="Retro" />
     }
 </div>
 

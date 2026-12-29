@@ -113,6 +113,24 @@ A program has a limit of 200,000 steps, so an endless loop ends with an error.
 
 ---
 
+### Saving and loading
+
+The Player saves by itself: reload the page, or come back later, and the game goes on where it was. **Save / Load**, at
+the top of the screen, opens the slots: the automatic one, three of your own, and **New game** (click twice). A platform
+room stands still while the menu is open.
+
+A save holds the room and the player's position, inventory, flags, the items in the scene rooms, what happened in the
+platform rooms (robots, searched furniture, doors), the last 200 lines of the log, the time played and the programs
+written on the terminals. It does not hold a search in progress, a walk ordered by a click or an open console.
+
+- Saves stay **in the browser** (local storage), one set per game folder and per address of the Player. Clearing the
+  site's data removes them; they do not follow you to another browser.
+- The log comes back in the language it was told in, even if you change language.
+- After editing a game, a save still loads as long as its title and the rooms it refers to are there. One that does not
+  is refused; an automatic save that is refused is replaced by the new game.
+- Script variables are not saved: keep what must survive in flags and items.
+- The Studio's **Play** does not save.
+
 ## Writing a game
 
 ### The folder
@@ -143,6 +161,9 @@ start: hall
 An exit names a room id, whatever its type: in a scene room `r.Exit("east", "shaft")`, in a platform room a door with
 `to: roof`. An item taken in a scene room can be what a terminal `requires`; a flag set with `g.SetFlag` is read with
 `Room.Flag`. `games/crossing` is the smallest example.
+
+In a program, `Room.Door`, `Room.Robot` and `Room.Has` accept both the id written in the files (`"hatch"`) and the name
+the player reads in their language (`"botola"`).
 
 ### Scene rooms
 

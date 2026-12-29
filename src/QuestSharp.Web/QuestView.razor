@@ -1,5 +1,7 @@
 @namespace QuestSharp.Web
 @implements IAsyncDisposable
+@using System.Text.Json
+@inject IJSRuntime JS
 
 @* A whole game in a positioned container: the view follows the type of the room the player is in. *@
 <div class="relative h-full w-full overflow-hidden bg-void">
@@ -17,7 +19,48 @@
     }
     else
     {
-        <PlatformView @key="game" Game="game" Programs="programs" OnChanged="Changed" />
+        <PlatformView @key="game" Game="game" Programs="programs" Paused="menu" OnChanged="Changed" />
+    }
+
+    @if (SaveKey is not null && game is not null)
+    {
+        <button type="button" class="absolute left-1/2 top-2 z-30 -translate-x-1/2 whitespace-nowrap rounded border border-neon-cyan/50 bg-black/80 px-3 py-1 font-mono text-xs text-neon-cyan hover:bg-neon-cyan/20"
+                @onclick="ToggleMenu">@game.T("Save / Load")</button>
+        @if (menu)
+        {
+            <div class="absolute inset-0 z-40 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="@game.T("Saved games")">
+                <div class="w-full max-w-lg rounded border border-neon-cyan/60 bg-panel p-5 font-mono text-sm text-slate-200">
+                    <div class="mb-3 flex items-center justify-between">
+                        <h2 class="text-base font-bold tracking-widest text-neon-cyan">@game.T("Saved games")</h2>
+                        <button type="button" class="rounded border border-neon-cyan/50 px-3 py-1 text-xs text-neon-cyan hover:bg-neon-cyan/10" @onclick="ToggleMenu">@game.T("Close")</button>
+                    </div>
+                    <ul class="flex flex-col gap-2">
+                        @foreach (var id in SaveSlot.Manual.Prepend(SaveSlot.Automatic))
+                        {
+                            var slot = slots.GetValueOrDefault(id);
+                            <li class="flex items-center gap-2 rounded border border-neon-cyan/20 px-3 py-2">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-neon-green">@(id == SaveSlot.Automatic ? game.T("Automatic") : string.Format(game.T("Slot {0}"), id))</p>
+                                    <p class="truncate text-xs text-slate-400">@(slot is null ? game.T("Empty") : $"{slot.Room} · {slot.SavedAt.ToLocalTime():g}")</p>
+                                </div>
+                                @if (id != SaveSlot.Automatic)
+                                {
+                                    <button type="button" class="rounded border border-neon-green/60 px-3 py-1 text-xs text-neon-green hover:bg-neon-green/10 disabled:opacity-40"
+                                            disabled="@game.Busy" @onclick="() => SaveTo(id)">@game.T("Save")</button>
+                                }
+                                <button type="button" class="rounded border border-neon-pink/60 px-3 py-1 text-xs text-neon-pink hover:bg-neon-pink/10 disabled:opacity-40"
+                                        disabled="@(slot is null || game.Busy)" @onclick="() => Load(slot!)">@game.T("Load")</button>
+                            </li>
+                        }
+                    </ul>
+                    <div class="mt-4 flex items-center justify-between gap-3">
+                        <p class="text-xs text-neon-yellow" role="status">@(message is null ? "" : game.T(message))</p>
+                        <button type="button" class="rounded border border-neon-yellow/60 px-3 py-1 text-xs text-neon-yellow hover:bg-neon-yellow/10"
+                                @onclick="NewGame">@game.T(confirmNew ? "Click again to start over" : "New game")</button>
+                    </div>
+                </div>
+            </div>
+        }
     }
 
     @if (game is { Ended: true })
@@ -50,38 +93,152 @@
     /// <summary>Look of the scene rooms: <c>hd</c>, <c>vga</c> or <c>ega</c>.</summary>
     [Parameter] public string Graphics { get; set; } = "hd";
     [Parameter] public RetroRender? Retro { get; set; }
+    /// <summary>
+    /// Name under which the browser keeps the saved games. With it the game saves itself and goes on where it was left;
+    /// without it (the Studio's Play) there is no saving.
+    /// </summary>
+    [Parameter] public string? SaveKey { get; set; }
+
+    private static readonly TimeSpan AutosaveEvery = TimeSpan.FromSeconds(2);
 
     private readonly Dictionary<string, string> programs = new();
+    private readonly Dictionary<string, SaveSlot> slots = new();
+    private readonly CancellationTokenSource closing = new();
+    private IJSObjectReference? module;
     private QuestGame? game;
-    private string? error;
-    private bool dismissed, ended;
+    private string? error, message;
+    private bool dismissed, ended, menu, confirmNew, loading;
 
-    protected override Task OnInitializedAsync() => Begin();
-
-    private async Task Begin()
+    protected override async Task OnInitializedAsync()
     {
+        if (SaveKey is null) { await Begin(null); return; }
+
+        module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/QuestSharp.Web/js/questsharp.js");
+        foreach (var id in SaveSlot.Manual.Prepend(SaveSlot.Automatic))
+            if (await Read(id) is { } slot) slots[id] = slot;
+        await Begin(slots.GetValueOrDefault(SaveSlot.Automatic));
+        _ = AutosaveLoop();
+    }
+
+    // starts a play-through, then puts it where the slot says
+    private async Task Begin(SaveSlot? from)
+    {
+        loading = true;
         try
         {
             var next = await Start();
-            if (game is not null) await game.DisposeAsync();
-            (game, error, dismissed, ended) = (next, null, false, false);
+            var restored = false;
+            if (from is not null)
+            {
+                try { next.Restore(from.Game); restored = true; }
+                catch (ArgumentException) { message = "This saved game does not match the game any more."; }
+                // a save that cannot be loaded from the menu leaves the current play-through alone
+                if (!restored && game is not null) { await next.DisposeAsync(); return; }
+            }
+
+            var previous = game;
+            (game, error, dismissed, ended) = (next, null, false, next.Ended);
             programs.Clear();
+            if (restored)
+                foreach (var (terminal, program) in from!.Programs) programs[terminal] = program;
+            StateHasChanged();
+            if (previous is not null) await previous.DisposeAsync();
         }
         catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
     }
 
-    private Task Restart() => Begin();
+    private async Task Restart()
+    {
+        await Begin(null);
+        await Autosave();
+    }
 
     // the views ask for a redraw of the whole thing when the room type or the end changes
-    private void Changed()
+    private async Task Changed()
     {
         if (game is null) return;
         ended = game.Ended;
         StateHasChanged();
+        await Autosave();
+    }
+
+    private void ToggleMenu() => (menu, message, confirmNew) = (!menu, null, false);
+
+    private async Task SaveTo(string id)
+    {
+        confirmNew = false;
+        message = await Write(id) ? "Game saved." : "The game could not be saved.";
+    }
+
+    private async Task Load(SaveSlot slot)
+    {
+        (message, confirmNew) = (null, false);
+        var before = game;
+        await Begin(slot);
+        if (game == before) return;
+        (menu, message) = (false, null);
+        await Autosave();
+    }
+
+    private async Task NewGame()
+    {
+        if (!confirmNew) { confirmNew = true; return; }
+        (menu, confirmNew) = (false, false);
+        await Restart();
+    }
+
+    private async Task AutosaveLoop()
+    {
+        using var timer = new PeriodicTimer(AutosaveEvery);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(closing.Token))
+                await InvokeAsync(Autosave);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task Autosave()
+    {
+        if (!loading) await Write(SaveSlot.Automatic);
+    }
+
+    private string StorageKey(string slot) => $"questsharp:{SaveKey}:{slot}";
+
+    private async Task<SaveSlot?> Read(string id)
+    {
+        var json = await module!.InvokeAsync<string?>("loadSave", StorageKey(id));
+        if (json is null) return null;
+        try { return JsonSerializer.Deserialize<SaveSlot>(json); }
+        catch (JsonException) { return null; }
+    }
+
+    // false when there is nothing to write to, the game is in the middle of something or the browser refuses
+    private async Task<bool> Write(string id)
+    {
+        if (module is null || game is null || game.Busy) return false;
+        var slot = new SaveSlot
+        {
+            SavedAt = DateTimeOffset.UtcNow,
+            Room = game.InScene ? game.T(game.Scene!.Story.Rooms[game.RoomId].Title) : game.T(game.Platform.Room.Name),
+            Game = game.Save(),
+            Programs = new(programs),
+        };
+        try
+        {
+            if (!await module.InvokeAsync<bool>("storeSave", StorageKey(id), JsonSerializer.Serialize(slot))) return false;
+        }
+        catch (JSDisconnectedException) { return false; }
+        slots[id] = slot;
+        return true;
     }
 
     public async ValueTask DisposeAsync()
     {
+        closing.Cancel();
+        try { if (module is not null) await module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
         if (game is not null) await game.DisposeAsync();
     }
 }

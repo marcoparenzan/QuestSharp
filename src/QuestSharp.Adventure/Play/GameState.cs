@@ -31,6 +31,18 @@ public sealed class GameState
     public bool InRoom(string id) => ContentsOf(RoomId).Contains(id, StringComparer.OrdinalIgnoreCase);
 }
 
+/// <summary>The part of a saved game that belongs to the scene rooms. Plain data.</summary>
+public sealed class SceneSave
+{
+    public string RoomId { get; set; } = "";
+    public string PreviousRoomId { get; set; } = "";
+    public string? Departure { get; set; }
+    public Dictionary<string, List<string>> RoomContents { get; set; } = [];
+    public int Moves { get; set; }
+    public bool Ended { get; set; }
+    public bool Won { get; set; }
+}
+
 /// <summary>Where to start a session: the default is the story's start room with an empty inventory.</summary>
 public sealed record GameStartOptions
 {
